@@ -1,0 +1,20 @@
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** その時刻の日本時間の日付を、YYYY-MM-DD で返す。実行する環境のタイムゾーンには左右されない。 */
+export function toJstDate(time: Date): string {
+  return new Date(time.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** YYYY-MM-DD 形式の、実在する日付かどうか。 */
+export function isRealDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  // 2月30日は3月2日として読まれるので、書き戻して同じ日付になるかを確かめる
+  const time = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value);
+}
+
+/** YYYY-MM-DD を「2026年12月23日」の形にする。 */
+export function formatDate(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return `${year}年${month}月${day}日`;
+}

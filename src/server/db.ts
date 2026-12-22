@@ -1,0 +1,98 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { ITEMS } from '../shared/items.ts';
+import type { Item } from '../shared/types.ts';
+
+// node:sqlite は Node.js の試験的な機能なので、直接の呼び出しはこのファイルに集める
+export type Database = DatabaseSync;
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS items (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE IF NOT EXISTS lots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id TEXT NOT NULL REFERENCES items (id),
+    expires_on TEXT NOT NULL, -- YYYY-MM-DD
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    remaining INTEGER NOT NULL CHECK (remaining BETWEEN 0 AND quantity),
+    staff TEXT NOT NULL,
+    operation_id TEXT UNIQUE
+  ) STRICT;
+
+  CREATE TABLE IF NOT EXISTS shipments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id TEXT NOT NULL REFERENCES items (id),
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    staff TEXT NOT NULL,
+    shipped_at TEXT NOT NULL, -- UTCのISO 8601形式
+    status TEXT NOT NULL DEFAULT 'shipped' CHECK (status IN ('shipped', 'cancelled')),
+    operation_id TEXT UNIQUE
+  ) STRICT;
+
+  CREATE TABLE IF NOT EXISTS allocations (
+    shipment_id INTEGER NOT NULL REFERENCES shipments (id),
+    lot_id INTEGER NOT NULL REFERENCES lots (id),
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    PRIMARY KEY (shipment_id, lot_id)
+  ) STRICT;
+`;
+
+const LOCK_TIMEOUT_MS = 5000;
+
+/** DBのファイルを開く。フォルダーがなければ作る。 */
+export function openDatabase(file: string): Database {
+  mkdirSync(path.dirname(file), { recursive: true });
+  return new DatabaseSync(file, { enableForeignKeyConstraints: true, timeout: LOCK_TIMEOUT_MS });
+}
+
+/** 足りない表と品目だけを加える。すでにあるデータは変えない。 */
+export function initializeDatabase(db: Database): void {
+  transaction(db, () => createTables(db));
+}
+
+/**
+ * すべてのデータを消して、最初の状態に戻す。IDも1から始まる。
+ * ファイルを消すと、動いているサーバーが古いファイルを見続けるので、表を作り直す。
+ */
+export function resetDatabase(db: Database): void {
+  transaction(db, () => {
+    db.exec(`
+      DROP TABLE IF EXISTS allocations;
+      DROP TABLE IF EXISTS shipments;
+      DROP TABLE IF EXISTS lots;
+      DROP TABLE IF EXISTS items;
+    `);
+    createTables(db);
+  });
+}
+
+/**
+ * work の書き込みを、すべて保存するか、すべて取り消すかのどちらかにする。
+ * 最初に書き込みのロックを取るので、読んだ値はほかのサーバーに変えられない。work は同期関数に限る。
+ */
+export function transaction<T>(db: Database, work: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export function listItems(db: Database): Item[] {
+  return db.prepare('SELECT id, name, unit FROM items ORDER BY id').all() as unknown as Item[];
+}
+
+function createTables(db: Database): void {
+  db.exec(SCHEMA);
+  const insert = db.prepare('INSERT INTO items (id, name, unit) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING');
+  for (const item of ITEMS) insert.run(item.id, item.name, item.unit);
+}

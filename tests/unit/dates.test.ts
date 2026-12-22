@@ -1,0 +1,51 @@
+import { spawnSync } from 'node:child_process';
+import { describe, expect, test } from 'vitest';
+import { formatDate, isRealDate, toJstDate } from '../../src/shared/dates.ts';
+
+describe('日本時間の日付', () => {
+  test.each([
+    ['2026-12-22T23:59:59.999+09:00', '2026-12-22'],
+    ['2026-12-23T00:00:00.000+09:00', '2026-12-23'],
+    ['2026-12-31T14:59:59.999Z', '2026-12-31'],
+    ['2026-12-31T15:00:00.000Z', '2027-01-01'],
+  ])('%s は %s', (time, date) => {
+    expect(toJstDate(new Date(time))).toBe(date);
+  });
+
+  test.each([
+    ['UTC', 0],
+    ['Asia/Tokyo', -540],
+    ['America/Los_Angeles', 480],
+    ['Pacific/Kiritimati', -840],
+  ])('実行する環境のタイムゾーンが %s でも変わらない', (timeZone, offset) => {
+    const script = `
+      import { toJstDate } from './src/shared/dates.ts';
+      const before = new Date('2026-12-22T23:59:59.999+09:00');
+      const after = new Date(before.getTime() + 1);
+      console.log(JSON.stringify([before.getTimezoneOffset(), toJstDate(before), toJstDate(after)]));
+    `;
+    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
+      env: { ...process.env, TZ: timeZone },
+      encoding: 'utf8',
+    });
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout)).toEqual([offset, '2026-12-22', '2026-12-23']);
+  });
+});
+
+describe('実在する日付', () => {
+  test.each(['2026-12-22', '2028-02-29', '2027-12-31'])('%s は実在する', (value) => {
+    expect(isRealDate(value)).toBe(true);
+  });
+
+  test.each(['2027-02-29', '2026-02-30', '2026-13-01', '2026-00-10', '2026-12-32', '2026/12/22', '2026-1-2', ' 2026-12-22', '2026-12-22\n', ''])(
+    '%j は実在しないか、形式が違う',
+    (value) => {
+      expect(isRealDate(value)).toBe(false);
+    },
+  );
+});
+
+test('表示用の日付には、余分な0を付けない', () => {
+  expect(formatDate('2027-01-05')).toBe('2027年1月5日');
+});
