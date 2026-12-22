@@ -1,0 +1,12 @@
+# コミットの前と作業の終わりに、上から順に実行される検証コマンド。1行に1つ書く。
+# 1つでも失敗すると先に進めない。最初の課題で、技術構成に合わせて書く。
+#
+# Node.js の例:
+#   npm run lint
+#   npm run typecheck
+#   npm test
+#
+# Python の例:
+#   ruff check .
+#   mypy .
+#   pytest -q

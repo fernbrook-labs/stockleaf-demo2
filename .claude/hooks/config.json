@@ -1,0 +1,6 @@
+{
+  "work_branch": "auto-build",
+  "label": "auto-build",
+  "plan_review": "all",
+  "max_review_rounds": 3
+}

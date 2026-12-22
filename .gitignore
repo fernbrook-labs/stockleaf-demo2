@@ -1,0 +1,16 @@
+# 自律開発の作業用ファイル
+.auto-build/
+
+# 秘密情報
+.env
+.env.*
+!.env.example
+
+# 依存パッケージと生成物
+node_modules/
+vendor/
+.venv/
+__pycache__/
+dist/
+build/
+coverage/
