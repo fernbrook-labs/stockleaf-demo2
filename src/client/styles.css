@@ -1,14 +1,549 @@
 :root {
-  font-family: system-ui, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  color-scheme: light;
+  --ink: #17231d;
+  --ink-soft: #4d5d55;
+  --line: #ccd6d0;
+  --line-strong: #7d8f86;
+  --page: #f1f5f2;
+  --panel: #ffffff;
+  --leaf: #17573a;
+  --leaf-deep: #0f3f2a;
+  --leaf-pale: #dcebe2;
+  --danger: #a3221c;
+  --danger-pale: #fbeae7;
+  --focus: #1668c7;
+  /* 期限切れの目印にする、斜線の帯 */
+  --hazard: repeating-linear-gradient(135deg, var(--danger) 0 4px, var(--panel) 4px 8px);
+
+  /* 端末に入っている書体だけを使う。外部からは取得しない */
+  font-family: system-ui, 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans JP', sans-serif;
   line-height: 1.6;
+  color: var(--ink);
+  background: var(--page);
 }
 
-body {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul {
   margin: 0;
 }
 
-main {
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  align-self: center;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.with-icon .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--leaf-pale);
+}
+
+.button--on-band {
+  border-color: #8fb3a0;
+  background: transparent;
+  color: #fff;
+}
+
+.button--on-band:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+/* 上の帯。棚板に見立てて、品目ごとの棚札を並べる */
+.band {
+  background: var(--leaf-deep);
+  color: #fff;
+}
+
+.band :focus-visible {
+  outline-color: #fff;
+}
+
+.band__inner,
+.page {
   max-width: 1200px;
   margin: 0 auto;
   padding: 16px;
+}
+
+.masthead {
+  display: grid;
+  grid-template: 'name status today refresh' / 1fr auto auto auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 48px;
+}
+
+.masthead__name {
+  grid-area: name;
+}
+
+.masthead__name h1 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.masthead__name p {
+  font-size: 0.8125rem;
+  color: #cfe2d7;
+}
+
+.masthead__status {
+  grid-area: status;
+}
+
+.masthead__today {
+  grid-area: today;
+}
+
+.masthead__today time {
+  font-weight: 700;
+}
+
+.masthead .button {
+  grid-area: refresh;
+}
+
+.tags {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.tag {
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.tag__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 0;
+  font-size: 1rem;
+}
+
+.tag__name .icon {
+  color: var(--leaf);
+}
+
+.tag__counts small {
+  margin-left: 3px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.tag__available {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+
+.tag__available dt {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.tag__available dd {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tag__expired {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 16px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.tag__expired--some {
+  padding-left: 28px;
+  background: var(--danger-pale);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.tag__expired--some::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  background: var(--hazard);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-left-width: 6px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.notice p {
+  flex: 1;
+}
+
+.notice--failed {
+  border-color: var(--danger);
+  background: var(--danger-pale);
+}
+
+.notice--failed .icon {
+  color: var(--danger);
+}
+
+.filter {
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.filter legend {
+  padding: 0 0 6px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.filter__options {
+  display: flex;
+  max-width: 560px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.filter label {
+  position: relative;
+  flex: auto;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.filter label + label {
+  border-left: 1px solid var(--line);
+}
+
+/* 透明にして区画の全面に重ねる。消すと、キーボードで選べなくなる */
+.filter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filter label:has(:checked) {
+  background: var(--leaf);
+  color: #fff;
+  font-weight: 700;
+}
+
+.filter label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+}
+
+/* 色を強制する表示では塗りが消えるので、ラジオボタンそのものを見せる */
+@media (forced-colors: active) {
+  .filter label {
+    grid-auto-flow: column;
+    gap: 4px;
+  }
+
+  .filter input {
+    position: static;
+    opacity: 1;
+  }
+}
+
+.section {
+  margin-bottom: 32px;
+}
+
+.section h2 {
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+}
+
+.empty {
+  padding: 24px 16px;
+  border-top: 2px solid var(--leaf);
+  background: var(--panel);
+  color: var(--ink-soft);
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--leaf);
+  background: var(--panel);
+}
+
+.ledger th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ledger td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.ledger .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger td.strong,
+.ledger td.state {
+  font-weight: 700;
+}
+
+/* 長い担当者名は、区切りのない英字でも折り返す */
+.ledger td.long {
+  min-width: 11em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ledger .icon {
+  color: var(--leaf);
+}
+
+.ledger td.state {
+  color: var(--leaf);
+}
+
+.ledger .expired {
+  background: var(--danger-pale);
+}
+
+.ledger .expired .state,
+.ledger .expired .state .icon {
+  color: var(--danger);
+}
+
+.ledger .expired td:first-child {
+  background: var(--hazard) left / 8px 100% no-repeat;
+}
+
+@media (max-width: 759px) {
+  .masthead {
+    grid-template: 'name refresh' 'today status' / 1fr auto;
+  }
+
+  .tags {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .tag {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+
+  .tag__name {
+    padding: 8px 0 8px 12px;
+  }
+
+  .tag__counts {
+    display: contents;
+  }
+
+  .tag__available {
+    justify-content: flex-end;
+    padding: 6px 12px;
+  }
+
+  .tag__available dd {
+    font-size: 2rem;
+  }
+
+  .tag__expired {
+    grid-column: 1 / -1;
+    padding-block: 4px;
+    padding-right: 12px;
+    font-size: 0.875rem;
+  }
+
+  .tag__expired:not(.tag__expired--some) {
+    padding-left: 12px;
+  }
+
+  .notice {
+    flex-wrap: wrap;
+  }
+
+  .notice p {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .filter label {
+    padding-inline: 6px;
+    font-size: 0.875rem;
+  }
+
+  /* 1行を1枚の札にして、列名をそれぞれの値に添える */
+  .ledger,
+  .ledger tbody {
+    display: block;
+    border: 0;
+    background: none;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--leaf);
+    background: var(--panel);
+  }
+
+  .ledger tbody .expired {
+    position: relative;
+    padding-left: 20px;
+    border-left: 0;
+    background: var(--hazard) left / 8px 100% no-repeat, var(--danger-pale);
+  }
+
+  .ledger tbody .expired td:first-child {
+    background: none;
+  }
+
+  .ledger td {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+  }
+
+  .ledger td::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  .ledger .number {
+    text-align: left;
+  }
+
+  .ledger td.lead {
+    order: -1;
+  }
+
+  .ledger td.state,
+  .ledger td.long {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
 }

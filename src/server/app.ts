@@ -1,8 +1,8 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
-import { toJstDate } from '../shared/dates.ts';
-import type { ApiError, Inventory } from '../shared/types.ts';
-import { type Database, listItems } from './db.ts';
+import { isExpired, toJstDate } from '../shared/dates.ts';
+import type { ApiError, Inventory, Item, ItemStock, Lot } from '../shared/types.ts';
+import { type Database, listItems, listLots } from './db.ts';
 
 /** いまの時刻を返す。テストと STOCKLEAF_NOW で差し替える。 */
 export type Clock = () => Date;
@@ -24,7 +24,10 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
   });
 
   app.get('/api/inventory', (c) => {
-    const inventory: Inventory = { today: toJstDate(clock()), items: listItems(db) };
+    const today = toJstDate(clock());
+    // 集計も一覧も、1回で読んだロットから作る。途中でほかのサーバーが書き込んでも、食い違わない
+    const lots = listLots(db);
+    const inventory: Inventory = { today, items: summarize(listItems(db), lots, today), lots };
     return c.json(inventory);
   });
 
@@ -39,6 +42,17 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
   });
 
   return app;
+}
+
+/** 品目ごとに、残数を配布可能と期限切れに分けて合計する。 */
+function summarize(items: Item[], lots: Lot[], today: string): ItemStock[] {
+  return items.map((item) => {
+    const stock = { ...item, available: 0, expired: 0 };
+    for (const lot of lots) {
+      if (lot.itemId === item.id) stock[isExpired(lot.expiresOn, today) ? 'expired' : 'available'] += lot.remaining;
+    }
+    return stock;
+  });
 }
 
 function apiError(code: string, message: string): ApiError {

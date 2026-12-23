@@ -13,6 +13,11 @@ export function isRealDate(value: string): boolean {
   return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value);
 }
 
+/** 期限が切れているかどうか。期限の当日は、まだ配布できる。どちらの日付も YYYY-MM-DD で渡す。 */
+export function isExpired(expiresOn: string, today: string): boolean {
+  return expiresOn < today;
+}
+
 /** YYYY-MM-DD を「2026年12月23日」の形にする。 */
 export function formatDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number);

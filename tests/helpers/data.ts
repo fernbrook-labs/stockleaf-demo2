@@ -21,6 +21,19 @@ export function insertLot(db: Database, data: LotData = {}): number {
   return Number(row!.id);
 }
 
+/**
+ * 並び順、期限切れ、残数0を一度に確かめるための5件を入れる。
+ * 残数が1、2、4、8なので、合計を見れば、どのロットを足したかが分かる。
+ */
+export function insertSampleLots(db: Database, days: { yesterday: string; today: string; tomorrow: string }): void {
+  const { yesterday, today, tomorrow } = days;
+  insertLot(db, { id: 10, itemId: 'A', expiresOn: tomorrow, remaining: 4 });
+  insertLot(db, { id: 9, itemId: 'B', expiresOn: tomorrow, remaining: 8, staff: '<b>太郎</b>&"' });
+  insertLot(db, { id: 11, itemId: 'A', expiresOn: yesterday, remaining: 1 });
+  insertLot(db, { id: 12, itemId: 'A', expiresOn: today, remaining: 2 });
+  insertLot(db, { id: 13, itemId: 'C', expiresOn: tomorrow, remaining: 0 });
+}
+
 interface ShipmentData {
   id?: number;
   itemId?: ItemId;

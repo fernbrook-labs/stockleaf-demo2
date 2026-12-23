@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ITEMS } from '../shared/items.ts';
-import type { Item } from '../shared/types.ts';
+import type { Item, Lot } from '../shared/types.ts';
 
 // node:sqlite は Node.js の試験的な機能なので、直接の呼び出しはこのファイルに集める
 export type Database = DatabaseSync;
@@ -89,6 +89,18 @@ export function transaction<T>(db: Database, work: () => T): T {
 
 export function listItems(db: Database): Item[] {
   return db.prepare('SELECT id, name, unit FROM items ORDER BY id').all() as unknown as Item[];
+}
+
+/** 残数が1個以上のロットを、期限の早い順に返す。同じ期限なら、IDの小さい順にする。 */
+export function listLots(db: Database): Lot[] {
+  return db
+    .prepare(
+      `SELECT id, item_id AS itemId, expires_on AS expiresOn, quantity, remaining, staff
+       FROM lots
+       WHERE remaining > 0
+       ORDER BY expires_on, id`,
+    )
+    .all() as unknown as Lot[];
 }
 
 function createTables(db: Database): void {

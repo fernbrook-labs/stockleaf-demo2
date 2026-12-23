@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
-import { formatDate, isRealDate, toJstDate } from '../../src/shared/dates.ts';
+import { formatDate, isExpired, isRealDate, toJstDate } from '../../src/shared/dates.ts';
 
 describe('日本時間の日付', () => {
   test.each([
@@ -48,4 +48,14 @@ describe('実在する日付', () => {
 
 test('表示用の日付には、余分な0を付けない', () => {
   expect(formatDate('2027-01-05')).toBe('2027年1月5日');
+});
+
+test.each([
+  ['2026-12-21', '2026-12-22', true],
+  ['2026-12-22', '2026-12-22', false],
+  ['2026-12-23', '2026-12-22', false],
+  ['2026-12-31', '2027-01-01', true],
+  ['2027-01-01', '2026-12-31', false],
+])('期限が %s のとき、%s に期限切れかどうかは %s', (expiresOn, today, expected) => {
+  expect(isExpired(expiresOn, today)).toBe(expected);
 });
