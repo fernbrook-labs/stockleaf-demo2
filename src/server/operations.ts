@@ -1,9 +1,19 @@
 import { isExpired, toJstDate } from '../shared/dates.ts';
 import { type ItemId, ITEMS } from '../shared/items.ts';
-import type { Lot, ReceivedLot, RegisteredShipment } from '../shared/types.ts';
+import type { Lot, ReceivedLot, RegisteredShipment, Shipment } from '../shared/types.ts';
 import { isOperationId, validateLot, validateShipment } from '../shared/validation.ts';
 import { allocate } from './allocate.ts';
-import { type Database, findLot, findShipment, insertLot, insertShipment, listLots, transaction } from './db.ts';
+import {
+  type Database,
+  findLot,
+  findShipment,
+  findShipmentById,
+  insertLot,
+  insertShipment,
+  listLots,
+  revertShipment,
+  transaction,
+} from './db.ts';
 
 /** いまの時刻を返す。テストと STOCKLEAF_NOW で差し替える。 */
 export type Clock = () => Date;
@@ -50,6 +60,19 @@ export function ship(db: Database, clock: Clock, body: Body): Registered<Registe
     const allocations = allocate(lots, values.quantity);
     if (!allocations) throw insufficientStock(values.itemId, lots);
     return insertShipment(db, { ...values, shippedAt: now.toISOString(), allocations }, operationId);
+  });
+}
+
+/** 出庫を取り消し、内訳のとおりに元のロットへ戻す。できるのは、1件の出庫につき一度だけ。 */
+export function cancelShipment(db: Database, id: number): Shipment {
+  return transaction(db, () => {
+    const shipment = findShipmentById(db, id);
+    if (!shipment) throw new RequestError(404, 'not_found', '指定された出庫は見つかりませんでした。');
+    if (shipment.status === 'cancelled') {
+      throw new RequestError(409, 'already_cancelled', 'この出庫はすでに取消済みです。');
+    }
+    revertShipment(db, id);
+    return { ...shipment, status: 'cancelled' };
   });
 }
 

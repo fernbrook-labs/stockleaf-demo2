@@ -69,3 +69,8 @@ export function dumpDatabase(db: Database) {
     allocations: all('allocations'),
   };
 }
+
+/** すべてのロットの残数を、「ロットID:残数」の形で返す。 */
+export function remaining(db: Database): string[] {
+  return dumpDatabase(db).lots.map((lot) => [lot.id, lot.remaining].join(':'));
+}

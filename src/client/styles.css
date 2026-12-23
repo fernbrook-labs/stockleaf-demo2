@@ -389,7 +389,9 @@ input {
 }
 
 .section h2 {
+  width: fit-content;
   margin-bottom: 8px;
+  scroll-margin-top: 16px;
   font-size: 1.125rem;
 }
 
@@ -408,7 +410,7 @@ input {
 }
 
 .ledger th {
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--line-strong);
   font-size: 0.8125rem;
   color: var(--ink-soft);
@@ -417,7 +419,7 @@ input {
 }
 
 .ledger td {
-  padding: 10px 12px;
+  padding: 10px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   white-space: nowrap;
@@ -438,6 +440,15 @@ input {
   min-width: 11em;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.ledger td.action {
+  padding-block: 4px;
+  text-align: right;
+}
+
+.ledger .action .button {
+  min-height: 36px;
 }
 
 .ledger .icon {
@@ -487,6 +498,7 @@ dialog::backdrop {
 }
 
 dialog h2 {
+  width: fit-content;
   margin-bottom: 16px;
   font-size: 1.25rem;
 }
@@ -655,6 +667,26 @@ form .notice {
   color: var(--ink-soft);
 }
 
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts > dd {
+  font-weight: 700;
+}
+
+/* ロットが多くても、狭い画面で2列に収まるように、見出しの下の全幅を使う */
+.facts > .facts__breakdown {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+
 .actions {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -794,8 +826,26 @@ form .notice {
   }
 
   .ledger td.state,
-  .ledger td.long {
+  .ledger td.long,
+  .ledger td.action {
     grid-column: 1 / -1;
     min-width: 0;
+  }
+
+  .ledger td.action {
+    padding-block: 6px 0;
+  }
+
+  .ledger td.action::before {
+    content: none;
+  }
+
+  .ledger td.action:empty {
+    display: none;
+  }
+
+  .ledger .action .button {
+    flex: 1;
+    min-height: 44px;
   }
 }

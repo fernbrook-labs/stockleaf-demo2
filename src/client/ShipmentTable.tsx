@@ -1,3 +1,4 @@
+import type { ReactNode, Ref } from 'react';
 import { formatDateTime } from '../shared/dates.ts';
 import type { ItemId } from '../shared/items.ts';
 import type { Inventory, Shipment } from '../shared/types.ts';
@@ -35,14 +36,35 @@ interface Props {
   inventory: Inventory;
   /** null は全品目 */
   selected: ItemId | null;
+  headingRef: Ref<HTMLHeadingElement>;
+  notice: ReactNode;
+  /** 取消のボタンが押された */
+  onCancel: (shipment: Shipment) => void;
 }
 
-export function ShipmentTable({ inventory: { items, shipments }, selected }: Props) {
+export function ShipmentTable({ inventory: { items, shipments }, selected, headingRef, notice, onCancel }: Props) {
+  const action: Column<Shipment> = {
+    label: '操作',
+    className: 'action',
+    render: (shipment) =>
+      shipment.status === 'shipped' && (
+        <button
+          type="button"
+          className="button"
+          aria-label={`取消（出庫ID ${shipment.id}）`}
+          onClick={() => onCancel(shipment)}
+        >
+          取消
+        </button>
+      ),
+  };
   return (
     <Ledger
       title="出庫履歴"
+      headingRef={headingRef}
+      notice={notice}
       subject="出庫の履歴"
-      columns={COLUMNS}
+      columns={[...COLUMNS, action]}
       rows={shipments}
       rowClass={({ status }) => (status === 'cancelled' ? 'cancelled' : undefined)}
       items={items}

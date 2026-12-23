@@ -3,7 +3,7 @@ import { type Context, Hono } from 'hono';
 import { isExpired, toJstDate } from '../shared/dates.ts';
 import type { ApiError, Inventory, Item, ItemStock, Lot } from '../shared/types.ts';
 import { type Database, listItems, listLots, listShipments, snapshot } from './db.ts';
-import { type Clock, receiveLot, RequestError, ship } from './operations.ts';
+import { cancelShipment, type Clock, receiveLot, RequestError, ship } from './operations.ts';
 
 interface AppOptions {
   db: Database;
@@ -39,6 +39,8 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
     const { created, result } = ship(db, clock, await readBody(c));
     return c.json(result, created ? 201 : 200);
   });
+
+  app.post('/api/shipments/:id{[1-9][0-9]*}/cancel', (c) => c.json(cancelShipment(db, Number(c.req.param('id')))));
 
   if (clientDir) app.use(serveStatic({ root: clientDir }));
 

@@ -185,6 +185,21 @@ export function listShipments(db: Database): Shipment[] {
     .map((row) => toShipment<Shipment>(row));
 }
 
+export function findShipmentById(db: Database, id: number): Shipment | undefined {
+  const row = db.prepare(`SELECT ${SHIPMENT_COLUMNS}, status FROM shipments WHERE id = ?`).get(id);
+  return row && toShipment<Shipment>(row);
+}
+
+/** 出庫を取消済みにし、内訳のとおりにロットの残数を戻す。 */
+export function revertShipment(db: Database, id: number): void {
+  db.prepare("UPDATE shipments SET status = 'cancelled' WHERE id = ?").run(id);
+  db.prepare(
+    `UPDATE lots SET remaining = remaining + allocations.quantity
+     FROM allocations
+     WHERE allocations.lot_id = lots.id AND allocations.shipment_id = ?`,
+  ).run(id);
+}
+
 function toShipment<T extends RegisteredShipment>(row: Record<string, SQLOutputValue>): T {
   return { ...row, allocations: JSON.parse(row.allocations as string) as Allocation[] } as unknown as T;
 }

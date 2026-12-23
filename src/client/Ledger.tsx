@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, type Ref, useId } from 'react';
 import type { ItemId } from '../shared/items.ts';
 import type { Item } from '../shared/types.ts';
 import { Icon } from './Icon.tsx';
@@ -23,6 +23,10 @@ export const ITEM_COLUMN: Column<unknown> = {
 
 interface Props<Row> {
   title: string;
+  /** 見出しにフォーカスを移すときに渡す */
+  headingRef?: Ref<HTMLHeadingElement>;
+  /** 見出しのすぐ下に出す知らせ */
+  notice?: ReactNode;
   /** 並べるものの名前。0件のときの文に使う */
   subject: string;
   columns: Column<Row>[];
@@ -35,7 +39,7 @@ interface Props<Row> {
 
 /** 在庫一覧と出庫履歴に共通の表。選んだ品目の行だけを表示する。 */
 export function Ledger<Row extends { id: number; itemId: ItemId }>(props: Props<Row>) {
-  const { title, subject, columns, rows, rowClass, items, selected } = props;
+  const { title, headingRef, notice, subject, columns, rows, rowClass, items, selected } = props;
   const headingId = useId();
   const itemOf = (id: ItemId) => items.find((item) => item.id === id)!;
   const shown = rows.filter((row) => selected === null || row.itemId === selected);
@@ -43,7 +47,10 @@ export function Ledger<Row extends { id: number; itemId: ItemId }>(props: Props<
   // 狭い幅では、CSSで1行を縦に積む。display を変えても表として読み上げられるように、role を明示する
   return (
     <section className="section">
-      <h2 id={headingId}>{title}</h2>
+      <h2 id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+        {title}
+      </h2>
+      {notice}
       {shown.length === 0 ? (
         <p className="empty">
           {selected !== null && `${itemOf(selected).name}の`}

@@ -1,4 +1,4 @@
-import type { ApiError, Inventory, ReceivedLot, RegisteredShipment } from '../shared/types.ts';
+import type { ApiError, Inventory, ReceivedLot, RegisteredShipment, Shipment } from '../shared/types.ts';
 import type { LotInput, ShipmentInput } from '../shared/validation.ts';
 
 /** これより長く応答がなければ、失敗とみなす。送信中や読み込み中のまま、操作できなくなるのを防ぐ */
@@ -26,6 +26,10 @@ export function postLot(input: LotInput & { operationId: string }): Promise<Rece
 
 export function postShipment(input: ShipmentInput & { operationId: string }): Promise<RegisteredShipment> {
   return post('/api/shipments', input);
+}
+
+export function postCancellation(shipmentId: number): Promise<Shipment> {
+  return post(`/api/shipments/${shipmentId}/cancel`, {});
 }
 
 /** 登録1回分の操作ID。crypto.randomUUID() は、httpsかlocalhostで開いた画面でしか使えない */

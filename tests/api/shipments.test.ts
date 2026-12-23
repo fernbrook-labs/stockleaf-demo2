@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Database, openDatabase, resetDatabase } from '../../src/server/db.ts';
 import type { ReceivedLot, RegisteredShipment } from '../../src/shared/types.ts';
 import { startProcess } from '../helpers/command.ts';
-import { dumpDatabase, insertLot } from '../helpers/data.ts';
+import { dumpDatabase, insertLot, remaining } from '../helpers/data.ts';
 import { getInventory, postJson } from '../helpers/request.ts';
 import { startServer, type TestServer } from '../helpers/server.ts';
 import { tempDbFile } from '../helpers/temp.ts';
@@ -23,9 +23,6 @@ const ship = (body: unknown, url = server.url) => postJson<RegisteredShipment>(`
 
 /** 「ロットID:数量」の並び */
 const picked = ({ allocations }: RegisteredShipment) => allocations.map(({ lotId, quantity }) => `${lotId}:${quantity}`);
-
-/** 「ロットID:残数」の並び */
-const remaining = (db: Database) => dumpDatabase(db).lots.map((lot) => [lot.id, lot.remaining].join(':'));
 
 describe('引き当て', () => {
   test('仕様書の例のとおり、期限の早いロットから取り出し、1件の出庫に内訳を記録する', async () => {

@@ -45,9 +45,10 @@ test('出庫を新しい順に、日本時間の日時、内訳、状態を付�
     '担当者',
     '内訳',
     '状態',
+    '操作',
   ]);
   const cells = (index: number) => shipmentRows(page).nth(index).getByRole('cell');
-  const cancelled = ['10', '2026年12月21日 23:59', 'さば缶', '5個', '<b>太郎</b>&"', 'ロットID 3：5個', '取消済み'];
+  const cancelled = ['10', '2026年12月21日 23:59', 'さば缶', '5個', '<b>太郎</b>&"', 'ロットID 3：5個', '取消済み', ''];
   await expect(cells(0)).toHaveText(cancelled);
   await expect(cells(1)).toHaveText([
     '9',
@@ -57,6 +58,7 @@ test('出庫を新しい順に、日本時間の日時、内訳、状態を付�
     '青木',
     'ロットID 1：4個 ロットID 2：2個',
     '出庫済み',
+    '取消',
   ]);
   await expect(cells(2).nth(1)).toHaveText('2026年12月21日 00:00');
 });

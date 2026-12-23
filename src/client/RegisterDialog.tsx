@@ -4,7 +4,6 @@ import { parseQuantity, type Validated } from '../shared/validation.ts';
 import { createOperationId, RefusedError } from './api.ts';
 import { Dialog } from './Dialog.tsx';
 import type { FieldProps } from './fields.tsx';
-import { Icon } from './Icon.tsx';
 
 /** 入力欄に入っているままの値。出庫では、期限は空のまま使わない */
 interface Values {
@@ -109,38 +108,18 @@ export function RegisterDialog<Input extends object, Result>(props: Props<Input,
   }
 
   return (
-    <Dialog title={`${name}する`} busy={sending} onClose={() => onClose(sent?.unknown ? sent : null)}>
-      <form
-        ref={form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        {children(bind)}
-        {failure && (
-          <div className="notice notice--failed" role="alert">
-            <Icon name="warning" />
-            <p>{failure}</p>
-          </div>
-        )}
-        <div className="actions">
-          <button
-            type="button"
-            className="button"
-            aria-disabled={sending}
-            onClick={(event) => {
-              if (!sending) event.currentTarget.closest('dialog')!.close();
-            }}
-          >
-            閉じる
-          </button>
-          <button type="submit" className="button button--main" aria-disabled={sending}>
-            {sending ? '登録しています…' : `${name}を登録`}
-          </button>
-        </div>
-      </form>
+    <Dialog
+      title={`${name}する`}
+      closeLabel="閉じる"
+      submitLabel={`${name}を登録`}
+      busyLabel="登録しています…"
+      busy={sending}
+      failure={failure}
+      formRef={form}
+      onSubmit={() => void submit()}
+      onClose={() => onClose(sent?.unknown ? sent : null)}
+    >
+      {children(bind)}
     </Dialog>
   );
 }
