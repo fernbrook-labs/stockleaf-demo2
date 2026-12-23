@@ -137,7 +137,7 @@ input {
   color: #fff;
 }
 
-.band :focus-visible {
+.band__inner > .masthead :focus-visible {
   outline-color: #fff;
 }
 
@@ -218,11 +218,12 @@ input {
   font-weight: 400;
 }
 
+/* 幅が足りないときは、数を単位ごと次の行に送る */
 .tag__available {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 0 8px;
   padding: 0 16px 10px;
 }
 
@@ -232,6 +233,7 @@ input {
 }
 
 .tag__available dd {
+  margin-left: auto;
   font-size: 3rem;
   font-weight: 700;
   line-height: 1.2;
@@ -273,6 +275,11 @@ input {
   border-left-width: 6px;
   border-radius: 6px;
   background: var(--panel);
+  color: var(--ink);
+}
+
+.band .notice {
+  margin: 12px 0 0;
 }
 
 .notice > p,
@@ -299,6 +306,11 @@ input {
   color: var(--leaf);
 }
 
+.stale {
+  margin-bottom: 12px;
+  color: var(--danger);
+}
+
 .entrances {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -309,6 +321,7 @@ input {
 
 .entrances .button {
   min-height: 56px;
+  padding-inline: 8px;
   font-size: 1.125rem;
 }
 
@@ -482,7 +495,9 @@ input {
 }
 
 dialog {
-  width: min(480px, 100vw - 24px);
+  width: min(480px, 100% - 8px);
+  /* ブラウザの初期値では、狭い画面で左右に19pxずつ空く */
+  max-width: none;
   max-height: calc(100dvh - 24px);
   padding: 20px;
   border: 0;
@@ -565,8 +580,8 @@ form .notice {
 }
 
 .field__input input[aria-invalid='true'] {
-  border: 2px solid var(--danger);
-  padding: 7px 11px;
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
 }
 
 .field__error {
@@ -755,12 +770,28 @@ form .notice {
     font-size: 0.875rem;
   }
 
-  /* 1行を1枚の札にして、列名をそれぞれの値に添える */
-  .ledger,
-  .ledger tbody {
+  /* 幅390pxでも、20文字の担当者名が見切れない余白にする */
+  dialog {
+    padding-inline: 12px;
+  }
+
+  .field__input input {
+    padding-inline: 6px;
+  }
+}
+
+/* 担当者名や内訳が長くても、表が横にはみ出さない幅まで、1行を1枚の札にする。列名は、それぞれの値に添える */
+@media (max-width: 1099px) {
+  .ledger {
     display: block;
     border: 0;
     background: none;
+  }
+
+  .ledger tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 8px;
   }
 
   .ledger thead {
@@ -774,8 +805,8 @@ form .notice {
   .ledger tbody tr {
     display: grid;
     grid-template-columns: 1fr auto;
+    align-content: start;
     gap: 4px 12px;
-    margin-bottom: 8px;
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-left: 4px solid var(--leaf);

@@ -1,8 +1,8 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { formatDate } from '../shared/dates.ts';
 import type { ItemId } from '../shared/items.ts';
-import type { ReceivedLot, RegisteredShipment, Shipment } from '../shared/types.ts';
+import type { ReceivedLot, Shipment } from '../shared/types.ts';
 import type { LotInput, ShipmentInput } from '../shared/validation.ts';
 import { Breakdown } from './Breakdown.tsx';
 import { CancelDialog } from './CancelDialog.tsx';
@@ -21,8 +21,8 @@ import { useInventory } from './useInventory.ts';
 interface Outcome {
   /** 入庫か出庫に成功した */
   registered?: ReactNode;
-  /** 成功した出庫のID */
-  shipmentId?: number;
+  /** 登録した出庫。再送したときは、すでに取り消されていることがある */
+  shipment?: Shipment;
   /** 取消に成功した */
   cancelled?: string;
   /** 取消を断られた */
@@ -37,7 +37,14 @@ export function App() {
   const [unsettledShipment, setUnsettledShipment] = useState<Sent<ShipmentInput> | null>(null);
   const [cancelling, setCancelling] = useState<Shipment | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({});
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const historyHeading = useRef<HTMLHeadingElement>(null);
+
+  // 再試行に成功すると、押したボタンが知らせごと消える。失われたフォーカスを、同じ働きの「最新に更新」に移す。
+  // 待つ間に下へスクロールしていることがあるので、見ている場所は動かさない
+  useLayoutEffect(() => {
+    if (!failed && document.activeElement === document.body) refreshButton.current?.focus({ preventScroll: true });
+  }, [failed]);
 
   const itemName = (itemId: ItemId) => inventory!.items.find(({ id }) => id === itemId)!.name;
 
@@ -66,10 +73,10 @@ export function App() {
     });
   }
 
-  function handleShipped(shipment: RegisteredShipment) {
+  function handleShipped(shipment: Shipment) {
     setUnsettledShipment(null);
     finish(shipment.itemId, {
-      shipmentId: shipment.id,
+      shipment,
       registered: (
         <div>
           <p>
@@ -97,13 +104,28 @@ export function App() {
     refresh();
   }
 
-  // 応答が失われた出庫を、取り消したあとに再送すると、サーバーは最初の結果を返す。在庫は減っていないので、出庫できたとは示さない
-  const revoked = inventory?.shipments.find(({ id, status }) => id === outcome.shipmentId && status === 'cancelled');
-
-  // 更新の失敗は画面の上に示すので、下のほうにある出庫履歴の知らせにも書き添える
-  const stale = failed && '最新の情報を取得できなかったので、下の一覧は古い可能性があります。';
+  // 取り消された出庫の在庫は、減っていない。「出庫しました」と示すと、現物を渡してしまう。
+  // 一覧の更新は遅れたり失敗したりするので、登録のときに分かった状態も見る
+  const { shipment } = outcome;
+  const revoked =
+    shipment &&
+    [shipment, ...inventory!.shipments].some(({ id, status }) => id === shipment.id && status === 'cancelled');
 
   const form = { itemId: selected, onFailed: handleFailed };
+
+  const fetchFailure = failed && (
+    <Notice kind="failed">
+      <p>
+        {inventory
+          ? '最新の情報を取得できませんでした。表示中の内容は古い可能性があります。'
+          : '情報を取得できませんでした。サーバーが動いているか確かめて、もう一度お試しください。'}
+      </p>
+      {/* 取得し直している間も残す。押したボタンが消えると、フォーカスが失われる */}
+      <button type="button" className="button" onClick={refresh}>
+        {loading ? '再試行しています…' : '再試行'}
+      </button>
+    </Notice>
+  );
 
   return (
     <>
@@ -123,46 +145,34 @@ export function App() {
                 <p className="masthead__today">
                   今日 <time dateTime={inventory.today}>{formatDate(inventory.today)}</time>
                 </p>
-                <button type="button" className="button button--on-band" onClick={refresh}>
+                <button ref={refreshButton} type="button" className="button button--on-band" onClick={refresh}>
                   <Icon name="refresh" />
                   最新に更新
                 </button>
               </>
             )}
           </div>
+          {/* 古い数を先に読ませないように、集計より上に出す */}
+          {inventory && fetchFailure}
           {inventory && <StockSummary items={inventory.items} />}
         </div>
       </header>
 
       <main className="page">
-        {inventory && (
-          <div role="status">
-            {outcome.registered && !revoked && <Notice kind="done">{outcome.registered}</Notice>}
-          </div>
-        )}
-        {revoked && (
-          <Notice kind="failed">
-            <p>
-              {itemName(revoked.itemId)}{revoked.quantity}個の出庫は、登録したあとに取り消されています（出庫ID {revoked.id}
-              ）。出庫するときは、もう一度登録してください。
-            </p>
-          </Notice>
-        )}
-        {failed && (
-          <Notice kind="failed">
-            <p>
-              {inventory
-                ? '最新の情報を取得できませんでした。表示中の内容は古い可能性があります。'
-                : '情報を取得できませんでした。サーバーが動いているか確かめて、もう一度お試しください。'}
-            </p>
-            {/* 取得し直している間も残す。押したボタンが消えると、フォーカスが失われる */}
-            <button type="button" className="button" onClick={refresh}>
-              {loading ? '再試行しています…' : '再試行'}
-            </button>
-          </Notice>
-        )}
+        {!inventory && fetchFailure}
         {inventory && (
           <>
+            <div role="status">
+              {outcome.registered && !revoked && <Notice kind="done">{outcome.registered}</Notice>}
+            </div>
+            {revoked && (
+              <Notice kind="failed">
+                <p>
+                  {itemName(shipment.itemId)}{shipment.quantity}個の出庫は、登録したあとに取り消されています（出庫ID {shipment.id}
+                  ）。出庫するときは、もう一度登録してください。
+                </p>
+              </Notice>
+            )}
             <div className="entrances">
               <button type="button" className="button" onClick={() => openForm('receive')}>
                 <Icon name="receive" />
@@ -184,21 +194,17 @@ export function App() {
                   <div role="status">
                     {outcome.cancelled && (
                       <Notice kind="done">
-                        <p>
-                          {outcome.cancelled}
-                          {stale}
-                        </p>
+                        <p>{outcome.cancelled}</p>
                       </Notice>
                     )}
                   </div>
                   {outcome.refused && (
                     <Notice kind="failed">
-                      <p>
-                        {outcome.refused}
-                        {stale}
-                      </p>
+                      <p>{outcome.refused}</p>
                     </Notice>
                   )}
+                  {/* 更新の失敗は画面の上に示すので、下のほうにある出庫履歴では気づきにくい */}
+                  {failed && <p className="stale">最新の情報を取得できなかったので、下の履歴は古い可能性があります。</p>}
                 </>
               }
               onCancel={setCancelling}

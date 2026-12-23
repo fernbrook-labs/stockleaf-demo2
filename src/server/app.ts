@@ -21,6 +21,16 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
     c.header('Cache-Control', 'no-store');
   });
 
+  // ログインがないので、ほかのサイトを開いたブラウザに、在庫を書き換えさせない。
+  // ブラウザは、POSTに送り元（Origin）を必ず付ける。curl などの、送り元がない要求は受け付ける
+  app.use('/api/*', async (c, next) => {
+    const origin = c.req.header('Origin');
+    if (origin !== undefined && URL.parse(origin)?.host !== c.req.header('Host')) {
+      throw new RequestError(403, 'cross_origin', 'ほかのサイトからの操作は受け付けません。');
+    }
+    await next();
+  });
+
   app.get('/api/inventory', (c) => {
     const today = toJstDate(clock());
     const inventory = snapshot(db, (): Inventory => {

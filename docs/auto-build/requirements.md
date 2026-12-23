@@ -172,29 +172,36 @@
 
 ## 追跡表
 
-検証の結果は、検証を実施した時点で書き込む。それまでは「未実施」とする。
+課題 #7 の変更を含む状態で、2026-12-23 に検証した結果。テストのファイルは `tests/` の `unit`、`api`、`e2e` にある。実施していない検証は「未実施」と書き、表の下にまとめる。
 
 | 要件 | 課題 | 実装箇所 | 検証方法 | 結果 |
 |:--|:--|:--|:--|:--|
-| R-01（SL-01） | | | | 未実施 |
-| R-02（SL-02） | | | | 未実施 |
-| R-03（SL-03） | | | | 未実施 |
-| R-04（SL-04） | | | | 未実施 |
-| R-05（SL-05） | | | | 未実施 |
-| R-06（SL-06） | | | | 未実施 |
-| R-07（SL-07） | | | | 未実施 |
-| R-08（SL-08） | | | | 未実施 |
-| R-09（SL-09） | | | | 未実施 |
-| R-10（SL-10） | | | | 未実施 |
-| R-11（SL-11） | | | | 未実施 |
-| R-12（SL-12） | | | | 未実施 |
-| R-13（SL-13） | | | | 未実施 |
-| R-14（SL-14） | | | | 未実施 |
-| R-15（SL-15） | | | | 未実施 |
-| R-16（SL-16） | | | | 未実施 |
-| R-17（SL-17） | | | | 未実施 |
-| R-18（SL-18） | | | | 未実施 |
-| R-19（8章） | | | | 未実施 |
-| R-20（2章） | | | | 未実施 |
-| R-21（7章） | | | | 未実施 |
-| R-22（1章） | | | | 未実施 |
+| R-01（SL-01） | #2、#3、#4 | `app.ts` の `summarize`、`StockSummary.tsx`、`App.tsx` | `inventory.test.ts`（合計、0件）、`home.spec.ts`（サーバーの時刻で決まる今日の日付）、`stock.spec.ts`（最初の表示、絞り込み中の集計）、`receive.spec.ts` と `ship.spec.ts`（入口） | 合格 |
+| R-02（SL-02） | #2、#5 | `db.ts` の `listLots`、`LotTable.tsx`、`ItemFilter.tsx`、`Ledger.tsx` | `inventory.test.ts`（並び順、残数0の除外）、`stock.spec.ts`（各項目、ID 9と10の順、絞り込み）、`history.spec.ts`（両方の表への絞り込み） | 合格 |
+| R-03（SL-03） | #5 | `db.ts` の `listShipments`、`ShipmentTable.tsx`、`Breakdown.tsx` | `inventory.test.ts`（並び順）、`history.spec.ts`（各項目、ID 10と9の順、取消済みの内訳）、`cancel.test.ts`（取消後も残る内訳） | 合格 |
+| R-04（SL-04） | #2〜#6 | `useInventory.ts`、`App.tsx` の `finish` と `finishCancel` | `stock.spec.ts`（0件と失敗の区別、再試行、「最新に更新」）、`receive.spec.ts`、`ship.spec.ts`、`cancel.spec.ts`（品目の引き継ぎ、自動更新、絞り込み） | 合格 |
+| R-05（SL-05） | #3、#4 | `validation.ts` の `checkItemId` と `checkQuantity`、`operations.ts` | `validation.test.ts`（境界と型）、`lots.test.ts` と `shipments.test.ts`（400とデータの不変、999個を2回） | 合格 |
+| R-06（SL-06） | #3 | `validation.ts` の `checkExpiresOn` と `expiryRange`、`dates.ts` の `isRealDate` | `validation.test.ts` と `dates.test.ts`（今日、365日後、昨日、366日後、実在しない日付、形式）、`lots.test.ts` | 合格 |
+| R-07（SL-07） | #3、#4 | `validation.ts` の `checkStaff` | `validation.test.ts`（1、20、21文字、絵文字、全角の空白）、`lots.test.ts`（保存する形）、`stock.spec.ts` と `history.spec.ts`（記号の表示） | 合格 |
+| R-08（SL-08） | #3、#4 | `RegisterDialog.tsx`、`fields.tsx`、`api.ts` | `receive.spec.ts` と `ship.spec.ts`（項目ごとの直し方、連打、通信の失敗、HTTP 500、直して再送） | 合格 |
+| R-09（SL-09） | #3、#4 | `operations.ts` の `receiveLot` と `ship`、`allocate.ts` | `allocate.test.ts`、`lots.test.ts`、`shipments.test.ts`（期限順、同じ期限のID順、複数ロット）、`ship.spec.ts` | 合格 |
+| R-10（SL-10） | #4 | `operations.ts` の `ship`、`allocate.ts` | `shipments.test.ts`（同数、1個の不足、期限切れの除外、データの不変）、`ship.spec.ts`（不足の表示） | 合格 |
+| R-11（SL-11） | #4 | `db.ts` の `transaction`、`operations.ts` の `ship` | `shipments.test.ts`（別々のプロセスへ同時に4個ずつ送る、途中の失敗） | 合格 |
+| R-12（SL-12） | #6 | `operations.ts` の `cancelShipment`、`db.ts` の `revertShipment`、`CancelDialog.tsx` | `cancel.test.ts`（内訳どおりの復元、期限が過ぎたロット）、`cancel.spec.ts`（確認の内容、「戻る」、残数0だったロット） | 合格 |
+| R-13（SL-13） | #6、#7 | `operations.ts` の `cancelShipment`、`ShipmentTable.tsx` | `cancel.test.ts`（再取消、別々のプロセスへの同時の取消、途中の失敗、再起動）、`cancel.spec.ts`（古い画面）、`sync.spec.ts`（別のブラウザ、再読み込み、再起動） | 合格 |
+| R-14（SL-14） | #7 | `styles.css`、`Dialog.tsx`、`fields.tsx` | `layout.spec.ts`（390pxと1280pxでの重なり、はみ出し、見切れ、横スクロール。長い担当者名と20ロットの内訳）、`keyboard.spec.ts`（キーボードだけの入庫、出庫、取消）、`receive.spec.ts`（ラベルと誤りの説明の結び付き）、画像の目視 | 合格（Chromiumだけ。ほかのブラウザと実機は未実施） |
+| R-15（SL-15） | #1、#7 | `package.json`、`main.ts`、`db.ts` | `home.spec.ts`（ほかのサーバーと通信しない）、ネットワークを切った環境での起動と全テスト、Node.js 22.18.0、24.0.0、24.24.0、26.0.0、26.15.1 での全テスト | 合格 |
+| R-16（SL-16） | #1、#7 | `README.md`、`package-lock.json`、`.gitignore` | Gitの管理対象だけを新しいフォルダーに取り出し、READMEの手順どおりに導入、初期化、ビルド、起動、テスト、リセット。`git ls-files` の目視 | 合格（テスト用ブラウザの導入と、WindowsとmacOSでの実行は未実施） |
+| R-17（SL-17） | #1〜#7 | `tests/`、`operations.ts` の `Clock`、`config.ts` の `STOCKLEAF_NOW` | 全テストの合格。仕様書が挙げる項目ごとに、対応するテストがあることの目視。実装をわざと壊し、テストが失敗することの確認 | 合格 |
+| R-18（SL-18） | #7 | この表、PRの本文 | この表の目視。最終報告は、PRの本文の目視 | この表は合格。最終報告は未実施（PRを作るときに確かめる） |
+| R-19（8章） | #3、#4、#6 | `operations.ts` の `registerOnce`、`RegisterDialog.tsx`、`api.ts` の `createOperationId` と `postShipment` | `lots.test.ts` と `shipments.test.ts`（再送、同時の送信、在庫を使い切ったあと）、`receive.spec.ts` と `ship.spec.ts`（応答が失われたあとの再送、操作IDが変わる条件）、`cancel.test.ts` と `cancel.spec.ts`（取り消した出庫の再送） | 合格 |
+| R-20（2章） | #1〜#4、#6 | `items.ts`、`db.ts` の `SCHEMA`、`dates.ts` | `db.test.ts`（IDを再利用しない）、`lots.test.ts`（毎回別のロット）、`dates.test.ts` と `inventory.test.ts`（日本時間の0時） | 合格 |
+| R-21（7章） | #6、#7 | 全体 | `cancel.test.ts`（APIで再現）、`acceptance.spec.ts`（READMEの手順どおりに、画面の操作と、翌日の時刻での起動し直しで再現） | 合格 |
+| R-22（1章） | #7 | `src/client/`、`app.ts`、`README.md` | 画面、READMEと、APIの一覧の目視、`sync.spec.ts`（複数のブラウザ）、`HOST=0.0.0.0` で起動し、IPアドレスで開いての入庫 | 合格 |
+
+### 未実施の検証
+
+- Chromium以外のブラウザ（Safari、Firefox、Edgeなど）と、スマートフォンの実機での操作
+- 読み上げソフトを使った操作
+- WindowsとmacOSでの起動とテスト。READMEのPowerShellの例も、Linux以外では動かしていない
+- `npx playwright install chromium` によるブラウザの導入。開発環境では、あらかじめ入っているブラウザを使った

@@ -1,10 +1,10 @@
-import type { ItemStock, RegisteredShipment } from '../shared/types.ts';
+import type { ItemStock, Shipment } from '../shared/types.ts';
 import { type ShipmentInput, validateShipment } from '../shared/validation.ts';
 import { postShipment } from './api.ts';
 import { ItemField, TextField } from './fields.tsx';
 import { type FormProps, RegisterDialog } from './RegisterDialog.tsx';
 
-interface Props extends FormProps<ShipmentInput, RegisteredShipment> {
+interface Props extends FormProps<ShipmentInput, Shipment> {
   items: ItemStock[];
 }
 

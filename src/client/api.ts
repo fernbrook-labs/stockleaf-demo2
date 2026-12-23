@@ -16,20 +16,35 @@ export class RefusedError extends Error {
   }
 }
 
-export function fetchInventory(signal: AbortSignal): Promise<Inventory> {
-  return request('/api/inventory', { signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) });
+export async function fetchInventory(signal: AbortSignal): Promise<Inventory> {
+  const { body } = await request<Inventory>('/api/inventory', {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+  });
+  return body;
 }
 
-export function postLot(input: LotInput & { operationId: string }): Promise<ReceivedLot> {
-  return post('/api/lots', input);
+export async function postLot(input: LotInput & { operationId: string }): Promise<ReceivedLot> {
+  const { body } = await post<ReceivedLot>('/api/lots', input);
+  return body;
 }
 
-export function postShipment(input: ShipmentInput & { operationId: string }): Promise<RegisteredShipment> {
-  return post('/api/shipments', input);
+/**
+ * 出庫を登録し、いまの状態を付けて返す。
+ * 再送には、最初の登録結果がHTTP 200で返る。そのあと取り消されていることがあるので、履歴で確かめる。
+ * 確かめられなければ、応答が失われたときと同じ「結果が分からない」失敗にする。
+ */
+export async function postShipment(input: ShipmentInput & { operationId: string }): Promise<Shipment> {
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const { status, body } = await post<RegisteredShipment>('/api/shipments', input, signal);
+  if (status === 201) return { ...body, status: 'shipped' };
+  const latest = await fetchInventory(signal).catch(() => null);
+  const shipment = latest?.shipments.find(({ id }) => id === body.id);
+  if (!shipment) throw new Error('再送した出庫の、いまの状態を確かめられない');
+  return shipment;
 }
 
-export function postCancellation(shipmentId: number): Promise<Shipment> {
-  return post(`/api/shipments/${shipmentId}/cancel`, {});
+export async function postCancellation(shipmentId: number): Promise<void> {
+  await post<Shipment>(`/api/shipments/${shipmentId}/cancel`, {});
 }
 
 /** 登録1回分の操作ID。crypto.randomUUID() は、httpsかlocalhostで開いた画面でしか使えない */
@@ -37,18 +52,23 @@ export function createOperationId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function post<T>(path: string, body: unknown): Promise<T> {
+interface Success<T> {
+  status: number;
+  body: T;
+}
+
+function post<T>(path: string, body: unknown, signal = AbortSignal.timeout(TIMEOUT_MS)): Promise<Success<T>> {
   return request(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal,
   });
 }
 
-async function request<T>(path: string, init: RequestInit): Promise<T> {
+async function request<T>(path: string, init: RequestInit): Promise<Success<T>> {
   const response = await fetch(path, init);
   const body: unknown = await response.json();
   if (!response.ok) throw new RefusedError(response.status, (body as ApiError).error);
-  return body as T;
+  return { status: response.status, body: body as T };
 }

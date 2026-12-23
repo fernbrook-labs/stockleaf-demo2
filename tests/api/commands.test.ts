@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, describe, expect, test } from 'vitest';
+import { ROOT } from '../../src/server/config.ts';
 import { initializeDatabase, openDatabase } from '../../src/server/db.ts';
 import { toJstDate } from '../../src/shared/dates.ts';
 import type { Inventory } from '../../src/shared/types.ts';
@@ -50,6 +52,16 @@ describe('起動', () => {
     const dbFile = tempDbFile();
     const servers = await Promise.all([start(dbFile), start(dbFile)]);
     for (const { url } of servers) expect((await getInventory(url)).items).toHaveLength(3);
+  });
+
+  // 期待する結果は、テストの前に npm run build を実行したかどうかで変わる
+  test('画面をビルドしていないときだけ、先にビルドするよう示す', async () => {
+    const built = existsSync(path.join(ROOT, 'dist'));
+    const { url, output, stop } = await start(tempDbFile());
+    // 応答が返り、終了するまで待てば、起動の知らせはすべて届いている
+    await getInventory(url);
+    await stop();
+    expect(output.stdout.includes('npm run build を実行してから')).toBe(!built);
   });
 
   test('STOCKLEAF_NOW の誤りは、理由を表示して起動せず、DBも作らない', async () => {

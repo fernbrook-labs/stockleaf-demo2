@@ -28,11 +28,11 @@ interface Registered<T> {
 
 /** 要求を断る理由。そのまま応答になる */
 export class RequestError extends Error {
-  readonly status: 400 | 404 | 409;
+  readonly status: 400 | 403 | 404 | 409;
   readonly code: string;
   readonly fields: Record<string, string> | undefined;
 
-  constructor(status: 400 | 404 | 409, code: string, message: string, fields?: Record<string, string>) {
+  constructor(status: 400 | 403 | 404 | 409, code: string, message: string, fields?: Record<string, string>) {
     super(message);
     this.status = status;
     this.code = code;

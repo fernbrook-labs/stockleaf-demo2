@@ -102,7 +102,7 @@ test('登録のボタンを連打しても、要求は1回だけ送る', async (
   });
   await open(page);
   await fill(page, VALID);
-  await submit(page).evaluate((button: { click: () => void }) => {
+  await submit(page).evaluate((button: HTMLElement) => {
     button.click();
     button.click();
   });

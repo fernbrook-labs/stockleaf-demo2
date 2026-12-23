@@ -149,7 +149,7 @@ test('登録のボタンを連打しても要求は1回だけ送り、応答が�
   await open(page);
   await fill(page, VALID);
   // 画面が変わる前に、続けて2回押す
-  await submit(page).evaluate((button: { click: () => void }) => {
+  await submit(page).evaluate((button: HTMLElement) => {
     button.click();
     button.click();
   });

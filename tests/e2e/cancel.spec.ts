@@ -12,6 +12,7 @@ const API = '**/api/shipments/1/cancel';
 const DONE = '出庫ID 1を取り消し、パックごはん6個を元のロットに戻しました。';
 const UNKNOWN = '取り消せたか分かりません';
 const ALREADY_CANCELLED = 'この出庫はすでに取消済みです。（出庫ID 1）';
+const INVENTORY = '**/api/inventory';
 
 let server: TestServer;
 
@@ -35,6 +36,7 @@ const confirm = (page: Page) => dialog(page).getByRole('button', { name: '取消
 const back = (page: Page) => dialog(page).getByRole('button', { name: '戻る' });
 const failure = (page: Page) => dialog(page).getByRole('alert');
 const heading = (page: Page) => page.getByRole('heading', { name: '出庫履歴' });
+const stale = (page: Page) => page.getByText('下の履歴は古い可能性があります');
 const cancelViaApi = (id = 1) => postJson(`${server.url}/api/shipments/${id}/cancel`, {});
 const shipping = registerForm('出庫');
 
@@ -90,6 +92,7 @@ test('絞り込みを保ったまま取り消し、前の出庫の知らせは�
   await confirm(page).click();
   await expect(page.getByText('出庫ID 3を取り消し、さば缶1個を元のロットに戻しました。')).toBeVisible();
   await expect(page.getByText('出庫しました')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(filter(page, 'さば缶')).toBeChecked();
   await expect(shipmentIds(page)).toHaveText(['3', '2']);
 
@@ -138,15 +141,32 @@ test('古い画面から取り消すと、すでに取消済みと示し、最�
   await expectCancelled(page);
 });
 
-test('取消のあとの更新だけが失敗したときは、成功と、一覧が古いことを合わせて示す', async ({ page }) => {
+test('取消のあとの更新だけが失敗したときは、成功と、履歴が古いことを合わせて示す', async ({ page }) => {
   await entrance(page, 1).click();
-  await page.route('**/api/inventory', (route) => route.abort(), { times: 1 });
+  await page.route(INVENTORY, (route) => route.abort(), { times: 1 });
   await confirm(page).click();
-  await expect(page.getByText(DONE)).toContainText('下の一覧は古い可能性があります');
+  await expect(page.getByText(DONE)).toBeVisible();
+  await expect(stale(page)).toBeVisible();
   await expect(entrance(page, 1)).toBeVisible();
   await page.getByRole('button', { name: '再試行' }).click();
   await expect(entrance(page, 1)).toHaveCount(0);
-  await expect(page.getByText(DONE)).toHaveText(DONE);
+  await expect(stale(page)).toHaveCount(0);
+  await expect(page.getByText(DONE)).toBeVisible();
+});
+
+test('取り消せたか分からないまま戻り、更新もできなければ、履歴が古いことを、見出しの近くに示す', async ({ page }) => {
+  for (let id = 11; id <= 18; id++) insertLot(server.db, { id, itemId: 'C' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await entrance(page, 1).click();
+  await page.route('**/api/**', (route) => route.abort());
+  await confirm(page).click();
+  await expect(failure(page)).toContainText(UNKNOWN);
+  await back(page).click();
+  await expect(heading(page)).toBeFocused();
+  await expect(stale(page)).toBeInViewport();
+  // 画面の上にある知らせは、ここからは見えない
+  await expect(page.getByRole('alert')).not.toBeInViewport();
 });
 
 test('リセットされて出庫がなくなっていたら、見つからないと示し、最新の状態にする', async ({ page }) => {
@@ -162,7 +182,7 @@ test('リセットされて出庫がなくなっていたら、見つからな�
 test('確認を開いている間に取消済みになっても、「戻る」でフォーカスを見失わない', async ({ page }) => {
   await expect(counts(page).first()).toHaveText('2個');
   let held: Route | undefined;
-  await page.route('**/api/inventory', (route) => void (held = route), { times: 1 });
+  await page.route(INVENTORY, (route) => void (held = route), { times: 1 });
   await page.getByRole('button', { name: '最新に更新' }).click();
   await entrance(page, 1).click();
   await cancelViaApi();
@@ -180,7 +200,7 @@ test('「取消を確定」を連打しても要求は1回だけ送り、応答�
     held = route;
   });
   await entrance(page, 1).click();
-  await confirm(page).evaluate((button: { click: () => void }) => {
+  await confirm(page).evaluate((button: HTMLElement) => {
     button.click();
     button.click();
   });
@@ -244,7 +264,7 @@ test.describe('取消に失敗したとき', () => {
       await entrance(page, 1).click();
       // 一覧の更新が、次の操作より遅れて届く
       const operated = new Promise<void>((resolve) => (updateList = resolve));
-      await page.route('**/api/inventory', async (route) => {
+      await page.route(INVENTORY, async (route) => {
         await operated;
         await route.continue();
       });
@@ -269,39 +289,79 @@ test.describe('取消に失敗したとき', () => {
 });
 
 // サーバーは、取り消した出庫の再送にも最初の結果を返す。「出庫しました」と示すと、在庫が減っていないのに現物を渡してしまう
-test.describe('応答が失われた出庫を、取り消したあとに再送する', () => {
+test.describe('取り消された出庫を、出庫の成功と示さない', () => {
+  const values = { item: 'パックごはん', quantity: '2', staff: '青木' };
+  const shipped = (page: Page) => page.getByText('出庫しました');
+
   test.beforeEach(async ({ page }) => {
     await shipping.open(page);
-    await shipping.fill(page, { item: 'パックごはん', quantity: '2', staff: '青木' });
-    await shipping.loseResponse(page);
-    await shipping.close(page).click();
-    await expect(shipmentIds(page)).toHaveText(['3', '2', '1']);
+    await shipping.fill(page, values);
   });
 
+  async function expectRevoked(page: Page) {
+    await expect(page.getByRole('alert').filter({ hasText: '取り消されています（出庫ID 3）' })).toBeVisible();
+    await expect(shipped(page)).toHaveCount(0);
+  }
+
   const cancellations: [string, (page: Page) => Promise<unknown>][] = [
-    ['この画面', async (page) => {
+    ['フォームを閉じて、この画面', async (page) => {
+      await shipping.close(page).click();
       await entrance(page, 3).click();
       await confirm(page).click();
       await expect(page.getByText('出庫ID 3を取り消し')).toBeVisible();
+      await shipping.open(page);
     }],
-    ['別の端末', () => cancelViaApi(3)],
+    ['フォームを開いたまま、別の端末', () => cancelViaApi(3)],
   ];
   for (const [where, cancel] of cancellations) {
-    test(`${where}で取り消していたら、出庫の成功とは示さず、もう一度登録すると新しい出庫になる`, async ({ page }) => {
+    test(`応答が失われた出庫を、${where}で取り消してから再送する`, async ({ page }) => {
+      await shipping.loseResponse(page);
       await cancel(page);
-      await shipping.open(page);
       await shipping.submit(page).click();
-      await expect(page.getByRole('alert')).toContainText('取り消されています（出庫ID 3）');
-      await expect(page.getByText('出庫しました')).toHaveCount(0);
+      await expectRevoked(page);
       await expect(shipmentIds(page)).toHaveText(['3', '2', '1']);
 
       await shipping.open(page);
       await shipping.expectEmpty(page);
-      await shipping.fill(page, { item: 'パックごはん', quantity: '2', staff: '青木' });
+      await shipping.fill(page, values);
       await shipping.submit(page).click();
       await expect(page.getByText('出庫しました（出庫ID 4）')).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);
       await expect(shipmentIds(page)).toHaveText(['4', '3', '2', '1']);
     });
   }
+
+  test('再送のあとで、いまの状態を確かめられなければ、登録できたか分からないと示す', async ({ page }) => {
+    await shipping.loseResponse(page);
+    await cancelViaApi(3);
+    await page.route(INVENTORY, (route) => route.abort());
+    const responded = page.waitForResponse(shipping.api);
+    await shipping.submit(page).click();
+    expect((await responded).status()).toBe(200);
+    await expect(shipping.submit(page)).toHaveAttribute('aria-disabled', 'false');
+    await expect(shipping.failure(page)).toContainText('登録できたか分かりません');
+    await expect(shipped(page)).toHaveCount(0);
+
+    await page.unroute(INVENTORY);
+    await shipping.submit(page).click();
+    await expectRevoked(page);
+  });
+
+  test('いまの状態を確かめたあとの、一覧の更新だけが失敗しても、取り消されていると示す', async ({ page }) => {
+    await shipping.loseResponse(page);
+    await cancelViaApi(3);
+    let count = 0;
+    await page.route(INVENTORY, (route) => (count++ === 0 ? route.continue() : route.abort()));
+    await shipping.submit(page).click();
+    await expect(stale(page)).toBeVisible();
+    await expectRevoked(page);
+  });
+
+  test('成功を示したあとに別の端末で取り消されたら、更新したときに取り下げる', async ({ page }) => {
+    await shipping.submit(page).click();
+    await expect(shipped(page)).toBeVisible();
+    await cancelViaApi(3);
+    await page.getByRole('button', { name: '最新に更新' }).click();
+    await expectRevoked(page);
+  });
 });

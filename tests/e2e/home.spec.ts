@@ -37,3 +37,15 @@ test('取得に失敗すると、日本語で説明し、日付は表示しな�
     await server.stop();
   }
 });
+
+test('画面を配るサーバーでも、ない場所と、画面のフォルダーの外は404になる', async ({ request }) => {
+  const server = await startProcess({ dbFile: tempDbFile() });
+  try {
+    for (const path of ['/unknown', '/api/unknown', '/..%2fpackage.json']) {
+      const response = await request.get(server.url + path);
+      expect([path, response.status()]).toEqual([path, 404]);
+    }
+  } finally {
+    await server.stop();
+  }
+});

@@ -24,7 +24,7 @@ describe('日本時間の日付', () => {
       const after = new Date(before.getTime() + 1);
       console.log(JSON.stringify([before.getTimezoneOffset(), toJstDate(before), toJstDate(after)]));
     `;
-    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
+    const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--input-type=module', '--eval', script], {
       env: { ...process.env, TZ: timeZone },
       encoding: 'utf8',
     });

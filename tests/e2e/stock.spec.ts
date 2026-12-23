@@ -35,6 +35,11 @@ test('集計と在庫一覧を、期限の早い順に表示する', async ({ pa
   await page.goto(server.url);
   await expect(lotIds(page)).toHaveText(['11', '12', '9', '10']);
   await expect(counts(page)).toHaveText(['6個', '1個', '8個', '0個', '0個', '0個']);
+  await expect(page.getByRole('region', { name: '品目別の集計' }).getByRole('listitem')).toHaveText([
+    'パックごはん配布可能6個期限切れ1個',
+    'さば缶配布可能8個期限切れ0個',
+    '野菜スープ配布可能0個期限切れ0個',
+  ]);
 
   await expect(page.getByRole('columnheader')).toHaveText([
     'ロットID',
@@ -116,6 +121,7 @@ test.describe('取得の失敗', () => {
       await alert.getByRole('button', { name: '再試行' }).click();
       await expect(page.getByText('在庫はありません。')).toBeVisible();
       await expect(alert).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '最新に更新' })).toBeFocused();
     });
   }
 
@@ -130,6 +136,9 @@ test.describe('取得の失敗', () => {
     await page.getByRole('button', { name: '最新に更新' }).click();
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('表示中の内容は古い可能性があります');
+    // 古い数を先に読ませないように、集計より上に出る
+    const [notice, summary] = [alert, page.getByRole('region', { name: '品目別の集計' })];
+    expect((await notice.boundingBox())!.y).toBeLessThan((await summary.boundingBox())!.y);
     await expect(lotIds(page)).toHaveText(['11', '12', '9', '10']);
     await expect(shipmentIds(page)).toHaveText(['1']);
     await expect(counts(page)).toHaveText(['6個', '1個', '8個', '0個', '0個', '0個']);
@@ -138,6 +147,48 @@ test.describe('取得の失敗', () => {
     await alert.getByRole('button', { name: '再試行' }).click();
     await expect(lotIds(page)).toHaveText(['11', '12', '9', '10', '14']);
     await expect(alert).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '最新に更新' })).toBeFocused();
+  });
+
+  test('ほかの場所を操作している間に取得できても、フォーカスは動かさない', async ({ page }) => {
+    await page.goto(server.url);
+    await expect(page.getByText('在庫はありません。')).toBeVisible();
+    await page.route(API, (route) => route.abort());
+    await page.getByRole('button', { name: '最新に更新' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    let held: Route | undefined;
+    await page.route(API, (route) => {
+      held = route;
+    });
+    await page.getByRole('button', { name: '再試行' }).click();
+    await page.getByRole('radio', { name: 'さば缶' }).check();
+    await expect.poll(() => held).toBeDefined();
+    await held!.continue();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'さば缶' })).toBeFocused();
+  });
+
+  test('応答を待つ間に下へスクロールしたら、取得できても先頭に戻さない', async ({ page }) => {
+    for (let id = 1; id <= 20; id++) insertLot(server.db, { id });
+    await page.goto(server.url);
+    await expect(lotIds(page)).toHaveCount(20);
+    await page.route(API, (route) => route.abort());
+    await page.getByRole('button', { name: '最新に更新' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    let held: Route | undefined;
+    await page.route(API, (route) => {
+      held = route;
+    });
+    await page.getByRole('button', { name: '再試行' }).click();
+    const history = page.getByRole('heading', { name: '出庫履歴' });
+    await history.scrollIntoViewIfNeeded();
+    await expect.poll(() => held).toBeDefined();
+    await held!.continue();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '最新に更新' })).toBeFocused();
+    await expect(history).toBeInViewport();
   });
 
   test('再試行の間も知らせとフォーカスを残し、もう一度失敗したら、また再試行できる', async ({ page }) => {
