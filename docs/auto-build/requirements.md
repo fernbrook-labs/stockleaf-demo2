@@ -193,7 +193,7 @@
 | R-15（SL-15） | #1、#7 | `package.json`、`main.ts`、`db.ts` | `home.spec.ts`（ほかのサーバーと通信しない）、ネットワークを切った環境での起動と全テスト、Node.js 22.18.0、24.0.0、24.24.0、26.0.0、26.15.1 での全テスト | 合格 |
 | R-16（SL-16） | #1、#7 | `README.md`、`package-lock.json`、`.gitignore` | Gitの管理対象だけを新しいフォルダーに取り出し、READMEの手順どおりに導入、初期化、ビルド、起動、テスト、リセット。`git ls-files` の目視 | 合格（テスト用ブラウザの導入と、WindowsとmacOSでの実行は未実施） |
 | R-17（SL-17） | #1〜#7 | `tests/`、`operations.ts` の `Clock`、`config.ts` の `STOCKLEAF_NOW` | 全テストの合格。仕様書が挙げる項目ごとに、対応するテストがあることの目視。実装をわざと壊し、テストが失敗することの確認 | 合格 |
-| R-18（SL-18） | #7 | この表、PRの本文 | この表の目視。最終報告は、PRの本文の目視 | この表は合格。最終報告は未実施（PRを作るときに確かめる） |
+| R-18（SL-18） | #7 | この表、PRの本文 | この表の目視。最終報告は、PRの本文の目視 | 合格 |
 | R-19（8章） | #3、#4、#6 | `operations.ts` の `registerOnce`、`RegisterDialog.tsx`、`api.ts` の `createOperationId` と `postShipment` | `lots.test.ts` と `shipments.test.ts`（再送、同時の送信、在庫を使い切ったあと）、`receive.spec.ts` と `ship.spec.ts`（応答が失われたあとの再送、操作IDが変わる条件）、`cancel.test.ts` と `cancel.spec.ts`（取り消した出庫の再送） | 合格 |
 | R-20（2章） | #1〜#4、#6 | `items.ts`、`db.ts` の `SCHEMA`、`dates.ts` | `db.test.ts`（IDを再利用しない）、`lots.test.ts`（毎回別のロット）、`dates.test.ts` と `inventory.test.ts`（日本時間の0時） | 合格 |
 | R-21（7章） | #6、#7 | 全体 | `cancel.test.ts`（APIで再現）、`acceptance.spec.ts`（READMEの手順どおりに、画面の操作と、翌日の時刻での起動し直しで再現） | 合格 |
@@ -203,5 +203,5 @@
 
 - Chromium以外のブラウザ（Safari、Firefox、Edgeなど）と、スマートフォンの実機での操作
 - 読み上げソフトを使った操作
-- WindowsとmacOSでの起動とテスト。READMEのPowerShellの例も、Linux以外では動かしていない
+- WindowsとmacOSでの起動とテスト。READMEのPowerShellの例も、実際には動かしていない
 - `npx playwright install chromium` によるブラウザの導入。開発環境では、あらかじめ入っているブラウザを使った
