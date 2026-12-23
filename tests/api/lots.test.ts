@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { ApiError, Inventory, ReceivedLot } from '../../src/shared/types.ts';
+import type { ReceivedLot } from '../../src/shared/types.ts';
 import { startProcess } from '../helpers/command.ts';
 import { dumpDatabase } from '../helpers/data.ts';
+import { getInventory, postJson } from '../helpers/request.ts';
 import { startServer, type TestServer } from '../helpers/server.ts';
 import { tempDbFile } from '../helpers/temp.ts';
 
@@ -17,25 +18,14 @@ afterEach(async () => {
   await server.stop();
 });
 
-async function post(body: unknown, url = server.url) {
-  const response = await fetch(`${url}/api/lots`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
-  return { status: response.status, body: (await response.json()) as ReceivedLot & ApiError };
-}
+const post = (body: unknown, url = server.url) => postJson<ReceivedLot>(`${url}/api/lots`, body);
 
 const lots = () => dumpDatabase(server.db).lots;
-
-async function getInventory() {
-  return (await (await fetch(`${server.url}/api/inventory`)).json()) as Inventory;
-}
 
 test('入庫数と同じ残数のロットを1件加え、集計と一覧に反映する', async () => {
   expect(await post({ ...VALID, staff: '\u3000青木 ' })).toEqual({ status: 201, body: { id: 1, ...VALID } });
 
-  const inventory = await getInventory();
+  const inventory = await getInventory(server.url);
   expect(inventory.lots).toEqual([{ id: 1, ...VALID, remaining: 4 }]);
   expect(inventory.items.map(({ available, expired }) => [available, expired])).toEqual([
     [4, 0],
@@ -48,7 +38,7 @@ test('同じ内容の入庫も別のロットにし、合計には999個の上�
   const body = { ...VALID, quantity: 999 };
   expect((await post(body)).body.id).toBe(1);
   expect((await post(body)).body.id).toBe(2);
-  const { items, lots } = await getInventory();
+  const { items, lots } = await getInventory(server.url);
   expect(lots.map(({ id, remaining }) => [id, remaining])).toEqual([
     [1, 999],
     [2, 999],
@@ -178,7 +168,7 @@ describe('操作ID', () => {
         ),
       );
       const responses = await Promise.all(requests);
-      const inventory = (await (await fetch(`${servers[0].url}/api/inventory`)).json()) as Inventory;
+      const inventory = await getInventory(servers[0].url);
       expect(inventory.lots).toHaveLength(10);
       for (const operationId of operationIds) {
         const results = responses.filter((response) => response.operationId === operationId);

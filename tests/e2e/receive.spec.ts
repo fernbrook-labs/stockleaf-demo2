@@ -1,14 +1,16 @@
 import path from 'node:path';
-import { expect, type Page, type Request, type Route, test } from '@playwright/test';
+import { expect, type Page, type Route, test } from '@playwright/test';
 import { ROOT } from '../../src/server/config.ts';
 import { dumpDatabase, insertLot } from '../helpers/data.ts';
-import { counts, lotIds, lotRows } from '../helpers/screen.ts';
+import { operationIdOf, registerForm, UNKNOWN, watchPosts } from '../helpers/form.ts';
+import { counts, filter, lotIds, lotRows } from '../helpers/screen.ts';
 import { startServer, type TestServer } from '../helpers/server.ts';
 
-const API = '**/api/lots';
+const form = registerForm('入庫');
+const { api: API, entrance, dialog, item, field, submit, close, failure, errors } = form;
+const { open, fill, expectFilled, expectEmpty, loseResponse } = form;
 const VALID = { item: 'さば缶', quantity: '4', expiresOn: '2026-12-23', staff: '青木' };
 const DONE = 'さば缶を4個入庫しました';
-const UNKNOWN = '登録できたか分かりません';
 
 let server: TestServer;
 
@@ -22,52 +24,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async () => {
   await server.stop();
 });
-
-const entrance = (page: Page) => page.getByRole('button', { name: '入庫する' });
-const dialog = (page: Page) => page.getByRole('dialog', { name: '入庫する' });
-const item = (page: Page, name: string) => dialog(page).getByRole('radio', { name });
-const field = (page: Page, name: string) => dialog(page).getByLabel(name);
-const submit = (page: Page) => dialog(page).getByRole('button', { name: '入庫を登録' });
-const close = (page: Page) => dialog(page).getByRole('button', { name: '閉じる' });
-const failure = (page: Page) => dialog(page).getByRole('alert');
-const errors = (page: Page) => dialog(page).locator('.field__error');
-const filter = (page: Page, name: string) =>
-  page.getByRole('group', { name: '表示する品目' }).getByRole('radio', { name });
-
-async function open(page: Page) {
-  await entrance(page).click();
-  await expect(dialog(page)).toBeVisible();
-}
-
-async function fill(page: Page, values: Partial<typeof VALID>) {
-  if (values.item !== undefined) await item(page, values.item).check();
-  if (values.quantity !== undefined) await field(page, '数量').fill(values.quantity);
-  if (values.expiresOn !== undefined) await field(page, '期限').fill(values.expiresOn);
-  if (values.staff !== undefined) await field(page, '担当者名').fill(values.staff);
-}
-
-async function expectFilled(page: Page, values: typeof VALID) {
-  await expect(item(page, values.item)).toBeChecked();
-  await expect(field(page, '数量')).toHaveValue(values.quantity);
-  await expect(field(page, '期限')).toHaveValue(values.expiresOn);
-  await expect(field(page, '担当者名')).toHaveValue(values.staff);
-}
-
-async function expectEmpty(page: Page) {
-  await expect(dialog(page).getByRole('radio', { checked: true })).toHaveCount(0);
-  for (const name of ['数量', '期限', '担当者名']) await expect(field(page, name)).toHaveValue('');
-  await expect(failure(page)).toHaveCount(0);
-}
-
-function watchPosts(page: Page): Request[] {
-  const posts: Request[] = [];
-  page.on('request', (request) => {
-    if (request.method() === 'POST') posts.push(request);
-  });
-  return posts;
-}
-
-const operationIdOf = (request: Request) => (request.postDataJSON() as { operationId: string }).operationId;
 
 test('Enterで登録すると、成功の知らせとともに、集計と在庫一覧が自動で変わる', async ({ page }) => {
   await open(page);
@@ -269,6 +225,26 @@ test.describe('登録されなかった失敗', () => {
   }
 });
 
+test('HTTP 500で断られた内容は、そのまま再送すると同じ操作IDを使い、閉じると引き継がない', async ({ page }) => {
+  const posts = watchPosts(page);
+  await page.route(API, (route) =>
+    route.fulfill({ status: 500, json: { error: { code: 'internal_error', message: '失敗' } } }),
+  );
+  await open(page);
+  await fill(page, VALID);
+  for (const count of [1, 2]) {
+    const answered = page.waitForResponse(API);
+    await submit(page).click();
+    await answered;
+    await expect(failure(page)).toHaveText('登録できませんでした。失敗');
+    expect(posts).toHaveLength(count);
+  }
+  expect(operationIdOf(posts[1]!)).toBe(operationIdOf(posts[0]!));
+  await close(page).click();
+  await open(page);
+  await expectEmpty(page);
+});
+
 test('応答がないまま15秒たつと、登録できたか分からないと示す', async ({ page }) => {
   await page.clock.install();
   await page.route(API, () => {});
@@ -290,21 +266,6 @@ test('応答がないまま15秒たつと、登録できたか分からないと
 });
 
 test.describe('登録された直後に応答が失われたとき', () => {
-  /** 1回目だけ、登録させてから応答を捨てる */
-  async function loseResponse(page: Page, lose: (route: Route) => Promise<void> = (route) => route.abort()) {
-    await page.route(
-      API,
-      async (route) => {
-        await route.fetch();
-        await lose(route);
-      },
-      { times: 1 },
-    );
-    await submit(page).click();
-    await expect(failure(page)).toContainText(UNKNOWN);
-    await expect(page.getByText('入庫しました')).toHaveCount(0);
-  }
-
   test.beforeEach(async ({ page }) => {
     await open(page);
     await fill(page, VALID);
@@ -424,6 +385,15 @@ test('登録のあとの更新だけが失敗したときは、成功を示し�
   await page.unroute('**/api/inventory');
   await page.getByRole('button', { name: '再試行' }).click();
   await expect(lotIds(page)).toHaveText(['1']);
+});
+
+test('古い画面のままでも、フォームを開くと、期限の範囲が今日に合う', async ({ page }) => {
+  server.setNow('2026-12-23T00:00:00+09:00');
+  await open(page);
+  await expect(field(page, '期限')).toHaveAttribute('max', '2027-12-23');
+  await fill(page, { ...VALID, expiresOn: '2027-12-23' });
+  await submit(page).click();
+  await expect(page.getByText(DONE)).toBeVisible();
 });
 
 test('絞り込み中の品目を引き継ぎ、登録した品目が見えるように絞り込みを合わせる', async ({ page }) => {

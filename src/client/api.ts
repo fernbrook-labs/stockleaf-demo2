@@ -1,5 +1,5 @@
-import type { ApiError, Inventory, ReceivedLot } from '../shared/types.ts';
-import type { LotInput } from '../shared/validation.ts';
+import type { ApiError, Inventory, ReceivedLot, RegisteredShipment } from '../shared/types.ts';
+import type { LotInput, ShipmentInput } from '../shared/validation.ts';
 
 /** これより長く応答がなければ、失敗とみなす。送信中や読み込み中のまま、操作できなくなるのを防ぐ */
 const TIMEOUT_MS = 15_000;
@@ -22,6 +22,10 @@ export function fetchInventory(signal: AbortSignal): Promise<Inventory> {
 
 export function postLot(input: LotInput & { operationId: string }): Promise<ReceivedLot> {
   return post('/api/lots', input);
+}
+
+export function postShipment(input: ShipmentInput & { operationId: string }): Promise<RegisteredShipment> {
+  return post('/api/shipments', input);
 }
 
 /** 登録1回分の操作ID。crypto.randomUUID() は、httpsかlocalhostで開いた画面でしか使えない */

@@ -1,17 +1,22 @@
 import { type ComponentProps, useId } from 'react';
-import type { ItemId } from '../shared/items.ts';
 import type { Item } from '../shared/types.ts';
 import { Icon } from './Icon.tsx';
 
-interface TextFieldProps extends ComponentProps<'input'> {
-  label: string;
-  hint?: string;
+/** どの入力欄にも共通の、値と変更と誤りの説明 */
+export interface FieldProps {
+  value: string;
+  onChange: (value: string) => void;
   error: string | undefined;
+}
+
+interface TextFieldProps extends FieldProps, Omit<ComponentProps<'input'>, keyof FieldProps> {
+  label: string;
+  hint?: string | undefined;
   unit?: string;
 }
 
 /** 見出し、入力、直し方の説明をひとまとめにし、読み上げでも結び付くようにする。 */
-export function TextField({ label, hint, error, unit, ...input }: TextFieldProps) {
+export function TextField({ label, hint, unit, onChange, error, ...input }: TextFieldProps) {
   const id = useId();
   return (
     <div className="field">
@@ -28,6 +33,7 @@ export function TextField({ label, hint, error, unit, ...input }: TextFieldProps
           {...input}
           id={id}
           required
+          onChange={(event) => onChange(event.target.value)}
           aria-invalid={error !== undefined}
           aria-describedby={describedBy(id, hint, error)}
         />
@@ -38,11 +44,8 @@ export function TextField({ label, hint, error, unit, ...input }: TextFieldProps
   );
 }
 
-interface ItemFieldProps {
+interface ItemFieldProps extends FieldProps {
   items: Item[];
-  value: ItemId | '';
-  onChange: (id: ItemId) => void;
-  error: string | undefined;
 }
 
 export function ItemField({ items, value, onChange, error }: ItemFieldProps) {

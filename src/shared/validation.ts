@@ -15,16 +15,26 @@ export interface LotInput {
   staff: string;
 }
 
+export type ShipmentInput = Omit<LotInput, 'expiresOn'>;
+
 type Checked<T> = { value: T } | { error: string };
 
 /** すべての項目が正しければ values、1つでも誤りがあれば、項目ごとの直し方を fields に入れて返す。 */
-export type Validated<T> = { values: T; fields?: undefined } | { values?: undefined; fields: Partial<Record<keyof T, string>> };
+export type Validated<T> = { values: T; fields?: undefined } | { values?: undefined; fields: Record<string, string> };
 
 export function validateLot(input: Record<string, unknown>, today: string): Validated<LotInput> {
   return combine<LotInput>({
     itemId: checkItemId(input.itemId),
     quantity: checkQuantity(input.quantity),
     expiresOn: checkExpiresOn(input.expiresOn, today),
+    staff: checkStaff(input.staff),
+  });
+}
+
+export function validateShipment(input: Record<string, unknown>): Validated<ShipmentInput> {
+  return combine<ShipmentInput>({
+    itemId: checkItemId(input.itemId),
+    quantity: checkQuantity(input.quantity),
     staff: checkStaff(input.staff),
   });
 }
@@ -79,8 +89,8 @@ function isStorable(text: string): boolean {
 
 function combine<T extends object>(checked: { [K in keyof T]: Checked<T[K]> }): Validated<T> {
   const values: Partial<T> = {};
-  const fields: Partial<Record<keyof T, string>> = {};
-  for (const key of Object.keys(checked) as (keyof T)[]) {
+  const fields: Record<string, string> = {};
+  for (const key of Object.keys(checked) as (keyof T & string)[]) {
     const result = checked[key];
     if ('error' in result) fields[key] = result.error;
     else values[key] = result.value;

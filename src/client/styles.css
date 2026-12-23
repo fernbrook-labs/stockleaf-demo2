@@ -275,7 +275,8 @@ input {
   background: var(--panel);
 }
 
-.notice p {
+.notice > p,
+.notice > div {
   flex: 1;
 }
 
@@ -288,11 +289,14 @@ input {
   color: var(--danger);
 }
 
+/* 出庫の内訳で長くなることがあるので、絵記号は1行目にそろえる */
 .notice--done {
+  align-items: flex-start;
   border-color: var(--leaf);
 }
 
 .notice--done .icon {
+  margin-top: 2px;
   color: var(--leaf);
 }
 
@@ -625,6 +629,18 @@ form .notice {
   border-color: var(--danger);
 }
 
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+/* 狭いときは、期限の前で折り返す */
+.breakdown span {
+  display: inline-block;
+  color: var(--ink-soft);
+}
+
 .actions {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -683,7 +699,8 @@ form .notice {
     flex-wrap: wrap;
   }
 
-  .notice p {
+  .notice > p,
+  .notice > div {
     flex-basis: calc(100% - 40px);
   }
 

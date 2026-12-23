@@ -13,3 +13,8 @@ export function lotRows(page: Page) {
 export function lotIds(page: Page) {
   return lotRows(page).locator('td:first-child');
 }
+
+/** 「表示する品目」の選択肢 */
+export function filter(page: Page, name: string) {
+  return page.getByRole('group', { name: '表示する品目' }).getByRole('radio', { name });
+}

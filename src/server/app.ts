@@ -3,7 +3,7 @@ import { type Context, Hono } from 'hono';
 import { isExpired, toJstDate } from '../shared/dates.ts';
 import type { ApiError, Inventory, Item, ItemStock, Lot } from '../shared/types.ts';
 import { type Database, listItems, listLots } from './db.ts';
-import { type Clock, receiveLot, RequestError } from './operations.ts';
+import { type Clock, receiveLot, RequestError, ship } from './operations.ts';
 
 interface AppOptions {
   db: Database;
@@ -31,6 +31,11 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
 
   app.post('/api/lots', async (c) => {
     const { created, result } = receiveLot(db, clock, await readBody(c));
+    return c.json(result, created ? 201 : 200);
+  });
+
+  app.post('/api/shipments', async (c) => {
+    const { created, result } = ship(db, clock, await readBody(c));
     return c.json(result, created ? 201 : 200);
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isOperationId, parseQuantity, validateLot } from '../../src/shared/validation.ts';
+import { isOperationId, parseQuantity, validateLot, validateShipment } from '../../src/shared/validation.ts';
 
 const TODAY = '2026-12-22';
 const VALID = { itemId: 'A', quantity: 4, expiresOn: '2026-12-23', staff: '青木' };
@@ -104,6 +104,13 @@ describe('担当者名', () => {
       '担当者名は、20文字以内で入力してください（いまは21文字です）。',
     );
   });
+});
+
+test('出庫では、期限を求めず、渡されても使わない', () => {
+  const { expiresOn, ...shipment } = VALID;
+  expect(validateShipment(shipment)).toEqual({ values: shipment });
+  expect(validateShipment({ ...shipment, expiresOn, staff: ' 青木 ' })).toEqual({ values: shipment });
+  expect(Object.keys(validateShipment({}).fields!)).toEqual(['itemId', 'quantity', 'staff']);
 });
 
 describe('数量の入力欄の文字', () => {
