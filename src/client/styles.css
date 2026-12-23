@@ -1,0 +1,882 @@
+:root {
+  color-scheme: light;
+  --ink: #17231d;
+  --ink-soft: #4d5d55;
+  --line: #ccd6d0;
+  --line-strong: #7d8f86;
+  --page: #f1f5f2;
+  --panel: #ffffff;
+  --leaf: #17573a;
+  --leaf-deep: #0f3f2a;
+  --leaf-pale: #dcebe2;
+  --danger: #a3221c;
+  --danger-pale: #fbeae7;
+  --focus: #1668c7;
+  /* 期限切れの目印にする、斜線の帯 */
+  --hazard: repeating-linear-gradient(135deg, var(--danger) 0 4px, var(--panel) 4px 8px);
+
+  /* 端末に入っている書体だけを使う。外部からは取得しない */
+  font-family: system-ui, 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans JP', sans-serif;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  align-self: center;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.with-icon .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--leaf-pale);
+}
+
+.button--main {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: #fff;
+}
+
+.button--main:hover {
+  background: var(--leaf-deep);
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.button--on-band {
+  border-color: #8fb3a0;
+  background: transparent;
+  color: #fff;
+}
+
+.button--on-band:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+/* 上の帯。棚板に見立てて、品目ごとの棚札を並べる */
+.band {
+  background: var(--leaf-deep);
+  color: #fff;
+}
+
+.band__inner > .masthead :focus-visible {
+  outline-color: #fff;
+}
+
+.band__inner,
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.masthead {
+  display: grid;
+  grid-template: 'name status today refresh' / 1fr auto auto auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 48px;
+}
+
+.masthead__name {
+  grid-area: name;
+}
+
+.masthead__name h1 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.masthead__name p {
+  font-size: 0.8125rem;
+  color: #cfe2d7;
+}
+
+.masthead__status {
+  grid-area: status;
+}
+
+.masthead__today {
+  grid-area: today;
+}
+
+.masthead__today time {
+  font-weight: 700;
+}
+
+.masthead .button {
+  grid-area: refresh;
+}
+
+.tags {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.tag {
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.tag__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 0;
+  font-size: 1rem;
+}
+
+.tag__name .icon {
+  color: var(--leaf);
+}
+
+.tag__counts small {
+  margin-left: 3px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* 幅が足りないときは、数を単位ごと次の行に送る */
+.tag__available {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 0 16px 10px;
+}
+
+.tag__available dt {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.tag__available dd {
+  margin-left: auto;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tag__expired {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 16px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.tag__expired--some {
+  padding-left: 28px;
+  background: var(--danger-pale);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.tag__expired--some::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  background: var(--hazard);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-left-width: 6px;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.band .notice {
+  margin: 12px 0 0;
+}
+
+.notice > p,
+.notice > div {
+  flex: 1;
+}
+
+.notice--failed {
+  border-color: var(--danger);
+  background: var(--danger-pale);
+}
+
+.notice--failed .icon {
+  color: var(--danger);
+}
+
+.notice--done {
+  border-color: var(--leaf);
+}
+
+/* 出庫の内訳で長くなることがあるので、絵記号は1行目にそろえる */
+.notice--done .icon {
+  align-self: flex-start;
+  color: var(--leaf);
+}
+
+.stale {
+  margin-bottom: 12px;
+  color: var(--danger);
+}
+
+.entrances {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 560px;
+  margin-bottom: 24px;
+}
+
+.entrances .button {
+  min-height: 56px;
+  padding-inline: 8px;
+  font-size: 1.125rem;
+}
+
+.filter {
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.filter legend {
+  padding: 0 0 6px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.filter__options {
+  display: flex;
+  max-width: 560px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.filter label {
+  position: relative;
+  flex: auto;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.filter label + label {
+  border-left: 1px solid var(--line);
+}
+
+/* 透明にして区画の全面に重ねる。消すと、キーボードで選べなくなる */
+.filter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filter label:has(:checked) {
+  background: var(--leaf);
+  color: #fff;
+  font-weight: 700;
+}
+
+.filter label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+}
+
+/* 色を強制する表示では塗りが消えるので、ラジオボタンそのものを見せる */
+@media (forced-colors: active) {
+  .filter label {
+    grid-auto-flow: column;
+    gap: 4px;
+  }
+
+  .filter input {
+    position: static;
+    opacity: 1;
+  }
+}
+
+.section {
+  margin-bottom: 32px;
+}
+
+.section h2 {
+  width: fit-content;
+  margin-bottom: 8px;
+  scroll-margin-top: 16px;
+  font-size: 1.125rem;
+}
+
+.empty {
+  padding: 24px 16px;
+  border-top: 2px solid var(--leaf);
+  background: var(--panel);
+  color: var(--ink-soft);
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--leaf);
+  background: var(--panel);
+}
+
+.ledger th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ledger td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.ledger .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger td.strong,
+.ledger td.state {
+  font-weight: 700;
+}
+
+/* 長い担当者名は、区切りのない英字でも折り返す */
+.ledger td.long {
+  min-width: 11em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ledger td.action {
+  padding-block: 4px;
+  text-align: right;
+}
+
+.ledger .action .button {
+  min-height: 36px;
+}
+
+.ledger .icon {
+  color: var(--leaf);
+}
+
+.ledger td.state {
+  color: var(--leaf);
+}
+
+.ledger .expired {
+  background: var(--danger-pale);
+}
+
+.ledger .expired .state,
+.ledger .expired .state .icon {
+  color: var(--danger);
+}
+
+.ledger .expired td:first-child {
+  background: var(--hazard) left / 8px 100% no-repeat;
+}
+
+.ledger .cancelled {
+  background: var(--page);
+}
+
+.ledger .cancelled td,
+.ledger .cancelled .icon {
+  color: var(--ink-soft);
+}
+
+dialog {
+  width: min(480px, 100% - 8px);
+  /* ブラウザの初期値では、狭い画面で左右に19pxずつ空く */
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 16px 48px rgb(15 63 42 / 35%);
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(12 32 23 / 55%);
+}
+
+dialog h2 {
+  width: fit-content;
+  margin-bottom: 16px;
+  font-size: 1.25rem;
+}
+
+form {
+  display: grid;
+  gap: 18px;
+}
+
+form .notice {
+  margin: 0;
+}
+
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field legend,
+.field__head label {
+  font-weight: 700;
+}
+
+.field legend,
+.field__head {
+  padding: 0 0 6px;
+}
+
+/* 案内が長くて並ばないときは、案内ごと次の行に送る */
+.field__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.field__hint {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.field__input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field__input input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.field__input input[inputmode='numeric'] {
+  max-width: 8em;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.field__input input[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.field__error {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.field__error .icon {
+  align-self: flex-start;
+  width: 1.25em;
+  height: 1.25em;
+  margin-top: 0.15em;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.choices label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 80px;
+  padding: 8px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+
+.choices .icon {
+  justify-self: center;
+  color: var(--leaf);
+}
+
+/* 品目の切り替えと同じく、透明にして札の全面に重ねる */
+.choices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--leaf);
+  background: var(--leaf-pale);
+  box-shadow: inset 0 0 0 1px var(--leaf);
+}
+
+.choices label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 12px;
+  height: 7px;
+  border: solid var(--leaf);
+  border-width: 0 0 3px 3px;
+  transform: rotate(-45deg);
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[aria-invalid='true'] .choices label {
+  border-color: var(--danger);
+}
+
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ロットIDの桁数が違っても、列をそろえる */
+.breakdown li {
+  min-width: 8.5em;
+}
+
+/* 狭いときは、期限の前で折り返す */
+.breakdown span {
+  display: inline-block;
+  color: var(--ink-soft);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts > dd {
+  font-weight: 700;
+}
+
+/* ロットが多くても、狭い画面で2列に収まるように、見出しの下の全幅を使う */
+.facts > .facts__breakdown {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+}
+
+.actions .button {
+  min-height: 52px;
+}
+
+@media (max-width: 759px) {
+  .masthead {
+    grid-template: 'name refresh' 'today status' / 1fr auto;
+  }
+
+  .tags {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .tag {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+
+  .tag__name {
+    padding: 8px 0 8px 12px;
+  }
+
+  .tag__counts {
+    display: contents;
+  }
+
+  .tag__available {
+    justify-content: flex-end;
+    padding: 6px 12px;
+  }
+
+  .tag__available dd {
+    font-size: 2rem;
+  }
+
+  .tag__expired {
+    grid-column: 1 / -1;
+    padding-block: 4px;
+    padding-right: 12px;
+    font-size: 0.875rem;
+  }
+
+  .tag__expired:not(.tag__expired--some) {
+    padding-left: 12px;
+  }
+
+  .notice {
+    flex-wrap: wrap;
+  }
+
+  .notice > p,
+  .notice > div {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .filter label {
+    padding-inline: 6px;
+    font-size: 0.875rem;
+  }
+
+  /* 幅390pxでも、20文字の担当者名が見切れない余白にする */
+  dialog {
+    padding-inline: 12px;
+  }
+
+  .field__input input {
+    padding-inline: 6px;
+  }
+}
+
+/* 担当者名や内訳が長くても、表が横にはみ出さない幅まで、1行を1枚の札にする。列名は、それぞれの値に添える */
+@media (max-width: 1099px) {
+  .ledger {
+    display: block;
+    border: 0;
+    background: none;
+  }
+
+  .ledger tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 8px;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    gap: 4px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--leaf);
+    background: var(--panel);
+  }
+
+  .ledger tbody .expired {
+    position: relative;
+    padding-left: 20px;
+    border-left: 0;
+    background: var(--hazard) left / 8px 100% no-repeat, var(--danger-pale);
+  }
+
+  .ledger tbody .expired td:first-child {
+    background: none;
+  }
+
+  .ledger tbody .cancelled {
+    border-left-color: var(--line-strong);
+    background: var(--page);
+  }
+
+  /* 書体によっては日時が収まらないので、空白で折り返せるようにする */
+  .ledger td {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .ledger td::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  .ledger .number {
+    text-align: left;
+  }
+
+  .ledger td.lead {
+    order: -1;
+  }
+
+  .ledger td.state,
+  .ledger td.long,
+  .ledger td.action {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .ledger td.action {
+    padding-block: 6px 0;
+  }
+
+  .ledger td.action::before {
+    content: none;
+  }
+
+  .ledger td.action:empty {
+    display: none;
+  }
+
+  .ledger .action .button {
+    flex: 1;
+    min-height: 44px;
+  }
+}

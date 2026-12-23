@@ -14,3 +14,10 @@ __pycache__/
 dist/
 build/
 coverage/
+test-results/
+playwright-report/
+
+# DBのファイル
+data/
+*.db
+*.db-journal
