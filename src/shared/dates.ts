@@ -25,6 +25,12 @@ export function isExpired(expiresOn: string, today: string): boolean {
   return expiresOn < today;
 }
 
+/** UTCのISO 8601形式の日時を、日本時間の「2026年12月23日 09:05」の形にする。 */
+export function formatDateTime(time: string): string {
+  const jst = new Date(Date.parse(time) + JST_OFFSET_MS).toISOString();
+  return `${formatDate(jst.slice(0, 10))} ${jst.slice(11, 16)}`;
+}
+
 /** YYYY-MM-DD を「2026年12月23日」の形にする。 */
 export function formatDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number);

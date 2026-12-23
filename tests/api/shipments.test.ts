@@ -36,7 +36,8 @@ describe('引き当て', () => {
     ]) {
       await postJson<ReceivedLot>(`${server.url}/api/lots`, { ...VALID, expiresOn, quantity });
     }
-    expect(await ship({ ...VALID, quantity: 6, staff: '\u3000青木 ' })).toEqual({
+    const shipped = await ship({ ...VALID, quantity: 6, staff: '\u3000青木 ' });
+    expect(shipped).toEqual({
       status: 201,
       body: {
         id: 1,
@@ -68,13 +69,14 @@ describe('引き当て', () => {
     ]);
     expect(remaining(server.db)).toEqual(['1:4', '2:0', '3:2']);
 
-    const { items, lots } = await getInventory(server.url);
-    expect(items.map(({ available, expired }) => [available, expired])).toEqual([
+    const inventory = await getInventory(server.url);
+    expect(inventory.items.map(({ available, expired }) => [available, expired])).toEqual([
       [6, 0],
       [0, 0],
       [0, 0],
     ]);
-    expect(lots.map(({ id }) => id)).toEqual([3, 1]);
+    expect(inventory.lots.map(({ id }) => id)).toEqual([3, 1]);
+    expect(inventory.shipments).toEqual([{ ...shipped.body, status: 'shipped' }]);
   });
 
   test('同じ期限なら、IDを数値で比べて小さい順に取り出す', async () => {

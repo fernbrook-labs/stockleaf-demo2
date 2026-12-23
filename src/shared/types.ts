@@ -55,6 +55,12 @@ export interface RegisteredShipment {
   allocations: Allocation[];
 }
 
+/** 出庫1件の記録 */
+export interface Shipment extends RegisteredShipment {
+  /** 出庫済みか取消済み。取り消しても、内訳は残る */
+  status: 'shipped' | 'cancelled';
+}
+
 /** GET /api/inventory の応答 */
 export interface Inventory {
   /** サーバーの時刻を日本時間で見た日付（YYYY-MM-DD） */
@@ -63,6 +69,8 @@ export interface Inventory {
   items: ItemStock[];
   /** 残数が1個以上のロット。期限の早い順で、同じ期限ならIDの小さい順 */
   lots: Lot[];
+  /** 取消済みを含むすべての出庫。新しい順で、同じ時刻ならIDの大きい順 */
+  shipments: Shipment[];
 }
 
 /** 失敗したときの応答 */

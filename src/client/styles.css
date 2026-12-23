@@ -289,14 +289,13 @@ input {
   color: var(--danger);
 }
 
-/* 出庫の内訳で長くなることがあるので、絵記号は1行目にそろえる */
 .notice--done {
-  align-items: flex-start;
   border-color: var(--leaf);
 }
 
+/* 出庫の内訳で長くなることがあるので、絵記号は1行目にそろえる */
 .notice--done .icon {
-  margin-top: 2px;
+  align-self: flex-start;
   color: var(--leaf);
 }
 
@@ -460,6 +459,15 @@ input {
 
 .ledger .expired td:first-child {
   background: var(--hazard) left / 8px 100% no-repeat;
+}
+
+.ledger .cancelled {
+  background: var(--page);
+}
+
+.ledger .cancelled td,
+.ledger .cancelled .icon {
+  color: var(--ink-soft);
 }
 
 dialog {
@@ -632,7 +640,13 @@ form .notice {
 .breakdown {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
+  gap: 4px 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ロットIDの桁数が違っても、列をそろえる */
+.breakdown li {
+  min-width: 8.5em;
 }
 
 /* 狭いときは、期限の前で折り返す */
@@ -747,12 +761,20 @@ form .notice {
     background: none;
   }
 
+  .ledger tbody .cancelled {
+    border-left-color: var(--line-strong);
+    background: var(--page);
+  }
+
+  /* 書体によっては日時が収まらないので、空白で折り返せるようにする */
   .ledger td {
     display: flex;
     align-items: baseline;
     gap: 8px;
     padding: 0;
     border: 0;
+    white-space: normal;
+    word-break: keep-all;
   }
 
   .ledger td::before {

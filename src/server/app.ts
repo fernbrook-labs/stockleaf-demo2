@@ -2,7 +2,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { type Context, Hono } from 'hono';
 import { isExpired, toJstDate } from '../shared/dates.ts';
 import type { ApiError, Inventory, Item, ItemStock, Lot } from '../shared/types.ts';
-import { type Database, listItems, listLots } from './db.ts';
+import { type Database, listItems, listLots, listShipments, snapshot } from './db.ts';
 import { type Clock, receiveLot, RequestError, ship } from './operations.ts';
 
 interface AppOptions {
@@ -23,9 +23,10 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
 
   app.get('/api/inventory', (c) => {
     const today = toJstDate(clock());
-    // 集計も一覧も、1回で読んだロットから作る。途中でほかのサーバーが書き込んでも、食い違わない
-    const lots = listLots(db);
-    const inventory: Inventory = { today, items: summarize(listItems(db), lots, today), lots };
+    const inventory = snapshot(db, (): Inventory => {
+      const lots = listLots(db);
+      return { today, items: summarize(listItems(db), lots, today), lots, shipments: listShipments(db) };
+    });
     return c.json(inventory);
   });
 

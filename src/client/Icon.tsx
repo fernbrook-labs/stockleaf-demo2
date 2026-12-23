@@ -12,6 +12,7 @@ const PATHS = {
   refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.3M20 4v5.3h-5.3',
   available: 'm5 12.5 4.5 4.5L19 7.5',
   expired: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM6 6l12 12',
+  cancelled: 'M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3',
   warning: 'M12 4 2.8 19.5h18.4zM12 10v4.5M12 17h.01',
 } satisfies Record<ItemId, string> & Record<string, string>;
 

@@ -42,7 +42,9 @@ export function registerForm(name: '入庫' | '出庫') {
 
   async function expectEmpty(page: Page) {
     await expect(dialog(page).getByRole('radio', { checked: true })).toHaveCount(0);
-    for (const input of await dialog(page).locator('input:not([type=radio])').all()) await expect(input).toHaveValue('');
+    const inputs = dialog(page).locator('input:not([type=radio])');
+    await expect(inputs).toHaveCount(name === '入庫' ? 3 : 2);
+    for (const input of await inputs.all()) await expect(input).toHaveValue('');
     await expect(failure(page)).toHaveCount(0);
   }
 

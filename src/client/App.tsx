@@ -10,6 +10,7 @@ import { LotTable } from './LotTable.tsx';
 import { ReceiveDialog } from './ReceiveDialog.tsx';
 import type { Sent } from './RegisterDialog.tsx';
 import { ShipDialog } from './ShipDialog.tsx';
+import { ShipmentTable } from './ShipmentTable.tsx';
 import { StockSummary } from './StockSummary.tsx';
 import { useInventory } from './useInventory.ts';
 
@@ -60,7 +61,7 @@ export function App() {
         <p>
           {describe(shipment.itemId, shipment.quantity)}出庫しました（出庫ID {shipment.id}）。取り出すロットは次のとおりです。
         </p>
-        <Breakdown allocations={shipment.allocations} />
+        <Breakdown allocations={shipment.allocations} withExpiry />
       </div>,
     );
   }
@@ -141,6 +142,7 @@ export function App() {
             </div>
             <ItemFilter items={inventory.items} selected={selected} onSelect={setSelected} />
             <LotTable inventory={inventory} selected={selected} />
+            <ShipmentTable inventory={inventory} selected={selected} />
             {open === 'receive' && (
               <ReceiveDialog
                 {...form}

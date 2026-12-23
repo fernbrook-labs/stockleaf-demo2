@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { ITEMS } from '../shared/items.ts';
-import type { Allocation, Item, Lot, ReceivedLot, RegisteredShipment } from '../shared/types.ts';
+import type { Allocation, Item, Lot, ReceivedLot, RegisteredShipment, Shipment } from '../shared/types.ts';
 import type { LotInput } from '../shared/validation.ts';
 
 // node:sqlite は Node.js の試験的な機能なので、直接の呼び出しはこのファイルに集める
@@ -77,7 +77,16 @@ export function resetDatabase(db: Database): void {
  * 最初に書き込みのロックを取るので、読んだ値はほかのサーバーに変えられない。work は同期関数に限る。
  */
 export function transaction<T>(db: Database, work: () => T): T {
-  db.exec('BEGIN IMMEDIATE');
+  return runBetween(db, 'BEGIN IMMEDIATE', work);
+}
+
+/** work で読む内容を、すべて同じ時点のものにする。途中でほかのサーバーが書き込んでも、食い違わない。 */
+export function snapshot<T>(db: Database, work: () => T): T {
+  return runBetween(db, 'BEGIN', work);
+}
+
+function runBetween<T>(db: Database, begin: string, work: () => T): T {
+  db.exec(begin);
   try {
     const result = work();
     db.exec('COMMIT');
@@ -166,6 +175,14 @@ const SHIPMENT_COLUMNS = `
 export function findShipment(db: Database, operationId: string): RegisteredShipment | undefined {
   const row = db.prepare(`SELECT ${SHIPMENT_COLUMNS} FROM shipments WHERE operation_id = ?`).get(operationId);
   return row && toShipment<RegisteredShipment>(row);
+}
+
+/** 取消済みを含むすべての出庫を、新しい順に返す。同じ時刻なら、IDの大きい順にする。 */
+export function listShipments(db: Database): Shipment[] {
+  return db
+    .prepare(`SELECT ${SHIPMENT_COLUMNS}, status FROM shipments ORDER BY shipped_at DESC, id DESC`)
+    .all()
+    .map((row) => toShipment<Shipment>(row));
 }
 
 function toShipment<T extends RegisteredShipment>(row: Record<string, SQLOutputValue>): T {

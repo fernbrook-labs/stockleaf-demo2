@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { expect, type Route, test } from '@playwright/test';
 import { ROOT } from '../../src/server/config.ts';
-import { insertLot, insertSampleLots } from '../helpers/data.ts';
-import { counts, lotIds, lotRows } from '../helpers/screen.ts';
+import { insertLot, insertSampleLots, insertShipment } from '../helpers/data.ts';
+import { counts, lotIds, lotRows, shipmentIds } from '../helpers/screen.ts';
 import { startServer, type TestServer } from '../helpers/server.ts';
 
 // 実際の今日から離し、ブラウザの時差も変える。ブラウザの時計で判定すると失敗する
@@ -110,7 +110,7 @@ test.describe('取得の失敗', () => {
       await expect(alert).toContainText('情報を取得できませんでした');
       await expect(page.getByRole('heading')).toHaveText(['StockLeaf']);
       await expect(page.getByText('0個')).toHaveCount(0);
-      await expect(page.getByText('在庫はありません')).toHaveCount(0);
+      await expect(page.getByText('ありません')).toHaveCount(0);
 
       await page.unroute(API);
       await alert.getByRole('button', { name: '再試行' }).click();
@@ -121,6 +121,7 @@ test.describe('取得の失敗', () => {
 
   test('表示したあとの更新に失敗すると、内容を残し、古い可能性があることを示す', async ({ page }) => {
     insertSampleLots(server.db, DAYS);
+    insertShipment(server.db, { allocations: [[12, 8]] });
     await page.goto(server.url);
     await expect(lotIds(page)).toHaveText(['11', '12', '9', '10']);
 
@@ -130,6 +131,7 @@ test.describe('取得の失敗', () => {
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('表示中の内容は古い可能性があります');
     await expect(lotIds(page)).toHaveText(['11', '12', '9', '10']);
+    await expect(shipmentIds(page)).toHaveText(['1']);
     await expect(counts(page)).toHaveText(['6個', '1個', '8個', '0個', '0個', '0個']);
 
     await page.unroute(API);
@@ -198,7 +200,7 @@ test('続けて更新すると前の取得は中止し、遅れて届いた古�
   await cancelled;
   await expect(lotIds(page)).toHaveText(['1']);
 
-  await held!.fulfill({ json: { today: '1999-01-01', items: [], lots: [] } }).catch(() => {});
+  await held!.fulfill({ json: { today: '1999-01-01', items: [], lots: [], shipments: [] } }).catch(() => {});
   await expect(page.getByText('更新しています…')).toHaveCount(0);
   await expect(lotIds(page)).toHaveText(['1']);
   await expect(page.getByText('今日 2020年2月29日')).toBeVisible();
