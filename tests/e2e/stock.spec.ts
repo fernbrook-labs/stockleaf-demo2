@@ -1,7 +1,8 @@
 import path from 'node:path';
-import { expect, type Page, type Route, test } from '@playwright/test';
+import { expect, type Route, test } from '@playwright/test';
 import { ROOT } from '../../src/server/config.ts';
 import { insertLot, insertSampleLots } from '../helpers/data.ts';
+import { counts, lotIds, lotRows } from '../helpers/screen.ts';
 import { startServer, type TestServer } from '../helpers/server.ts';
 
 // 実際の今日から離し、ブラウザの時差も変える。ブラウザの時計で判定すると失敗する
@@ -19,20 +20,6 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   await server.stop();
 });
-
-/** 品目の札の数。パックごはん、さば缶、野菜スープの順に、配布可能と期限切れが並ぶ */
-function counts(page: Page) {
-  return page.getByRole('region', { name: '品目別の集計' }).getByRole('listitem').locator('dd');
-}
-
-/** 在庫一覧の、列名を除いた行 */
-function lotRows(page: Page) {
-  return page.getByRole('table', { name: '在庫一覧' }).getByRole('row').filter({ has: page.getByRole('cell') });
-}
-
-function lotIds(page: Page) {
-  return lotRows(page).locator('td:first-child');
-}
 
 test('空のときは、全品目が選ばれ、3品目とも0個で、在庫がないと表示する', async ({ page }) => {
   await page.goto(server.url);

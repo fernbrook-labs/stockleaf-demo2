@@ -1,15 +1,33 @@
 import { useState } from 'react';
 import { formatDate } from '../shared/dates.ts';
 import type { ItemId } from '../shared/items.ts';
+import type { ReceivedLot } from '../shared/types.ts';
 import { Icon } from './Icon.tsx';
 import { ItemFilter } from './ItemFilter.tsx';
 import { LotTable } from './LotTable.tsx';
+import { ReceiveDialog, type Sent } from './ReceiveDialog.tsx';
 import { StockSummary } from './StockSummary.tsx';
 import { useInventory } from './useInventory.ts';
 
 export function App() {
   const { inventory, loading, failed, refresh } = useInventory();
   const [selected, setSelected] = useState<ItemId | null>(null);
+  const [receiving, setReceiving] = useState(false);
+  const [unsettled, setUnsettled] = useState<Sent | null>(null);
+  /** 成功の知らせ */
+  const [done, setDone] = useState<string | null>(null);
+
+  function handleReceived(lot: ReceivedLot) {
+    const item = inventory!.items.find(({ id }) => id === lot.itemId)!;
+    setReceiving(false);
+    setUnsettled(null);
+    setDone(
+      `${item.name}を${lot.quantity}${item.unit}入庫しました（ロットID ${lot.id}、期限 ${formatDate(lot.expiresOn)}）。`,
+    );
+    // 登録した品目が、絞り込みで隠れないようにする。「全品目」のときは変えない
+    setSelected((current) => current && lot.itemId);
+    refresh();
+  }
 
   return (
     <>
@@ -41,6 +59,16 @@ export function App() {
       </header>
 
       <main className="page">
+        {inventory && (
+          <div role="status">
+            {done && (
+              <div className="notice notice--done">
+                <Icon name="available" />
+                <p>{done}</p>
+              </div>
+            )}
+          </div>
+        )}
         {failed && (
           <div className="notice notice--failed" role="alert">
             <Icon name="warning" />
@@ -57,8 +85,31 @@ export function App() {
         )}
         {inventory && (
           <>
+            <div className="entrances">
+              <button type="button" className="button" onClick={() => setReceiving(true)}>
+                <Icon name="receive" />
+                入庫する
+              </button>
+            </div>
             <ItemFilter items={inventory.items} selected={selected} onSelect={setSelected} />
             <LotTable inventory={inventory} selected={selected} />
+            {receiving && (
+              <ReceiveDialog
+                items={inventory.items}
+                today={inventory.today}
+                itemId={selected}
+                unsettled={unsettled}
+                onDone={handleReceived}
+                onFailed={() => {
+                  setDone(null);
+                  refresh();
+                }}
+                onClose={(next) => {
+                  setUnsettled(next);
+                  setReceiving(false);
+                }}
+              />
+            )}
           </>
         )}
       </main>

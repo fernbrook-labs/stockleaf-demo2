@@ -13,6 +13,13 @@ export function isRealDate(value: string): boolean {
   return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value);
 }
 
+/** YYYY-MM-DD の日付に、日数を足す。 */
+export function addDays(date: string, days: number): string {
+  const time = new Date(`${date}T00:00:00Z`);
+  time.setUTCDate(time.getUTCDate() + days);
+  return time.toISOString().slice(0, 10);
+}
+
 /** 期限が切れているかどうか。期限の当日は、まだ配布できる。どちらの日付も YYYY-MM-DD で渡す。 */
 export function isExpired(expiresOn: string, today: string): boolean {
   return expiresOn < today;

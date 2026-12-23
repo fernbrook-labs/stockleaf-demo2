@@ -1,11 +1,9 @@
 import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { isExpired, toJstDate } from '../shared/dates.ts';
 import type { ApiError, Inventory, Item, ItemStock, Lot } from '../shared/types.ts';
 import { type Database, listItems, listLots } from './db.ts';
-
-/** いまの時刻を返す。テストと STOCKLEAF_NOW で差し替える。 */
-export type Clock = () => Date;
+import { type Clock, receiveLot, RequestError } from './operations.ts';
 
 interface AppOptions {
   db: Database;
@@ -31,11 +29,19 @@ export function createApp({ db, clock, clientDir }: AppOptions): Hono {
     return c.json(inventory);
   });
 
+  app.post('/api/lots', async (c) => {
+    const { created, result } = receiveLot(db, clock, await readBody(c));
+    return c.json(result, created ? 201 : 200);
+  });
+
   if (clientDir) app.use(serveStatic({ root: clientDir }));
 
   app.notFound((c) => c.json(apiError('not_found', '指定された場所は見つかりませんでした。'), 404));
 
   app.onError((error, c) => {
+    if (error instanceof RequestError) {
+      return c.json(apiError(error.code, error.message, error.fields), error.status);
+    }
     // 原因にはSQLやファイルの場所が含まれることがあるので、応答には入れない
     console.error(error);
     return c.json(apiError('internal_error', 'サーバーで問題が起きました。時間をおいて、もう一度お試しください。'), 500);
@@ -55,6 +61,14 @@ function summarize(items: Item[], lots: Lot[], today: string): ItemStock[] {
   });
 }
 
-function apiError(code: string, message: string): ApiError {
-  return { error: { code, message } };
+function apiError(code: string, message: string, fields?: Record<string, string>): ApiError {
+  return { error: { code, message, ...(fields && { fields }) } };
+}
+
+async function readBody(c: Context): Promise<Record<string, unknown>> {
+  const body: unknown = await c.req.json().catch(() => null);
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw new RequestError(400, 'invalid_body', '送られた内容を読み取れませんでした。JSONのオブジェクトで送ってください。');
+  }
+  return body as Record<string, unknown>;
 }

@@ -26,6 +26,12 @@ export interface Lot {
   staff: string;
 }
 
+/**
+ * 登録した入庫の内容。POST /api/lots の応答
+ * 残数は出庫で変わるので含めない。再送への応答が、最初の応答と同じになる
+ */
+export type ReceivedLot = Omit<Lot, 'remaining'>;
+
 /** GET /api/inventory の応答 */
 export interface Inventory {
   /** サーバーの時刻を日本時間で見た日付（YYYY-MM-DD） */
@@ -42,5 +48,7 @@ export interface ApiError {
     code: string;
     /** 画面にそのまま表示できる日本語 */
     message: string;
+    /** 入力の誤りのときだけ付く。項目の名前と、直し方 */
+    fields?: Record<string, string>;
   };
 }

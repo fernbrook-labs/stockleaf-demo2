@@ -2,7 +2,8 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ITEMS } from '../shared/items.ts';
-import type { Item, Lot } from '../shared/types.ts';
+import type { Item, Lot, ReceivedLot } from '../shared/types.ts';
+import type { LotInput } from '../shared/validation.ts';
 
 // node:sqlite は Node.js の試験的な機能なので、直接の呼び出しはこのファイルに集める
 export type Database = DatabaseSync;
@@ -101,6 +102,26 @@ export function listLots(db: Database): Lot[] {
        ORDER BY expires_on, id`,
     )
     .all() as unknown as Lot[];
+}
+
+/** 残数が入庫数と同じロットを1件加える。 */
+export function insertLot(db: Database, lot: LotInput, operationId: string | null): ReceivedLot {
+  const { itemId, expiresOn, quantity, staff } = lot;
+  const row = db
+    .prepare(
+      `INSERT INTO lots (item_id, expires_on, quantity, remaining, staff, operation_id)
+       VALUES (?, ?, ?, ?, ?, ?)
+       RETURNING id`,
+    )
+    .get(itemId, expiresOn, quantity, quantity, staff, operationId);
+  return { id: Number(row!.id), itemId, expiresOn, quantity, staff };
+}
+
+/** 操作IDで登録済みの入庫を探す。 */
+export function findLot(db: Database, operationId: string): ReceivedLot | undefined {
+  return db
+    .prepare('SELECT id, item_id AS itemId, expires_on AS expiresOn, quantity, staff FROM lots WHERE operation_id = ?')
+    .get(operationId) as unknown as ReceivedLot | undefined;
 }
 
 function createTables(db: Database): void {
